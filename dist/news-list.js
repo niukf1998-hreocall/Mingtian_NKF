@@ -11,11 +11,12 @@
 
   const params = new URLSearchParams(location.search);
   let category = params.get("category") || categoryFromHash() || "all";
-  let page = Math.max(1, Number(params.get("page")) || 1);
+  const requestedPage = Number(params.get("page"));
+  let page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 2147483647 ? requestedPage : 1;
 
   function categoryFromHash() {
     const hash = location.hash.replace("#", "");
-    return hash === "company" || hash === "business" ? hash : "";
+    return ["company", "industry", "business"].includes(hash) ? hash : "";
   }
 
   function listUrl() {
@@ -39,10 +40,11 @@
   }
 
   function cover(article) {
-    if (!article.coverImage) {
+    const src = window.MingtianPortal.imageUrl(article.coverImage);
+    if (!src) {
       return `<span class="nw-placeholder"><img src="assets/mascot/mingming-front.png" alt="鸣添新闻封面占位"></span>`;
     }
-    return `<img src="${escapeAttr(article.coverImage)}" alt="${escapeAttr(article.coverAlt || article.title)}">`;
+    return `<img src="${escapeAttr(src)}" alt="${escapeAttr(article.coverAlt || article.title)}">`;
   }
 
   function escapeAttr(value) {

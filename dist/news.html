@@ -9,7 +9,7 @@
     <title>公司动态 | 鸣添科技</title>
     <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
     <link rel="stylesheet" href="style.css?v=site-review1" />
-    <link rel="stylesheet" href="additions.css?v=site-review1" />
+    <link rel="stylesheet" href="additions.css?v=cms1" />
     <link rel="stylesheet" href="news-page.css?v=14" />
   </head>
   <body>
@@ -51,11 +51,11 @@
       <section class="nw-hero" aria-label="公司动态">
         <div class="nw-hero-glow" aria-hidden="true"></div>
         <div class="wrap">
-          <h1>公司动态</h1>
-          <p>记录发展足迹，分享产业新知。</p>
+          <h1 data-cms-copy="news-hero-copy" data-cms-field="title">公司动态</h1>
+          <p data-cms-copy="news-hero-copy" data-cms-field="text">记录发展足迹，分享产业新知。</p>
         </div>
         <div class="nw-hero-mascot">
-          <img src="assets/news/mascot-banner.png" width="1024" height="839" alt="鸣添吉祥物" />
+          <img data-cms-image="news-banner" src="assets/news/mascot-banner.png" width="1024" height="839" alt="鸣添吉祥物" />
         </div>
       </section>
       <section class="nw-block" id="featured-news" data-news-featured hidden></section>
@@ -117,9 +117,10 @@
         </div>
       </div>
     </footer>
-    <script src="news-api.js?v=2" defer></script>
-    <script src="news-list.js?v=2" defer></script>
+    <script src="portal-config.js" defer></script>
+    <script src="news-api.js?v=cms1" defer></script>
+    <script src="news-list.js?v=cms1" defer></script>
     <script src="app-download.js" defer></script>
-    <script src="site.js?v=site-review1" defer></script>
+    <script src="site.js?v=cms1" defer></script>
   </body>
 </html>

@@ -12,7 +12,7 @@
     <title>产品与解决方案 | 鸣添科技</title>
     <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
     <link rel="stylesheet" href="style.css?v=site-review1" />
-    <link rel="stylesheet" href="additions.css?v=site-review1" />
+    <link rel="stylesheet" href="additions.css?v=cms1" />
     <link rel="stylesheet" href="solutions-page.css?v=site-review1" />
   </head>
   <body>
@@ -55,12 +55,12 @@
       <section class="solutions-hero" aria-label="产品与解决方案">
         <div class="solutions-hero-frame">
           <div class="solutions-hero-copy">
-            <h1>产品与解决方案</h1>
-            <p>
+            <h1 data-cms-copy="solutions-hero-copy" data-cms-field="title">产品与解决方案</h1>
+            <p data-cms-copy="solutions-hero-copy" data-cms-field="text">
               面向蛋鸡产业的真实业务场景，提供从养殖到经营的全链路数字化解决方案，让生产更高效、流通更顺畅、经营更可控。
             </p>
           </div>
-          <img
+          <img data-cms-image="solutions-banner"
             class="solutions-hero-image"
             src="assets/solutions/product-solutions-hero.png?v=2"
             width="2172"
@@ -147,7 +147,7 @@
           <div class="sp-service-grid">
             <article class="sp-service">
               <figure class="sp-service-media">
-                <img
+                <img data-cms-image="solutions-scanner"
                   src="assets/digital-applications/pda-scanner.jpg"
                   width="1024"
                   height="768"
@@ -174,7 +174,7 @@
             </article>
             <article class="sp-service">
               <figure class="sp-service-media">
-                <img
+                <img data-cms-image="solutions-platform"
                   src="assets/digital-applications/operation-desk.jpg"
                   width="1024"
                   height="768"
@@ -201,7 +201,7 @@
             </article>
             <article class="sp-service">
               <figure class="sp-service-media">
-                <img src="assets/generated/logistics.webp" alt="仓储月台与待发运的蛋品托盘" />
+                <img data-cms-image="solutions-logistics" src="assets/generated/logistics.webp" alt="仓储月台与待发运的蛋品托盘" />
               </figure>
               <p class="sp-service-index">产业协同服务</p>
               <h3>采购、销售与结算</h3>
@@ -315,7 +315,8 @@
         </div>
       </div>
     </footer>
+    <script src="portal-config.js" defer></script>
     <script src="app-download.js" defer></script>
-    <script src="site.js?v=site-review1" defer></script>
+    <script src="site.js?v=cms1" defer></script>
   </body>
 </html>

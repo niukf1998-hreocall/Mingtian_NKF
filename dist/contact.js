@@ -93,21 +93,45 @@
   }
 
   var statusEl = document.getElementById("inquiry-status");
-  var endpoint = window.MINGTIAN_INQUIRY_ENDPOINT || "";
+  var disclosure = document.getElementById("privacy-policy");
+  var inquiryEnabled = false;
+  var api = window.MingtianPortal;
 
   function markField(input, invalid) {
     if (input) input.setAttribute("aria-invalid", invalid ? "true" : "false");
   }
 
-  if (form && endpoint && submitBtn) {
-    submitBtn.disabled = false;
-    if (statusEl) statusEl.textContent = "";
+  if (form && submitBtn) {
+    api.request("/inquiries/settings").then(function (settings) {
+      inquiryEnabled = settings.enabled === true;
+      submitBtn.disabled = !inquiryEnabled;
+      if (!inquiryEnabled) return;
+      if (statusEl) statusEl.textContent = "";
+      if (disclosure) {
+        disclosure.textContent = "您提交的姓名、手机号码、地区及合作需求仅用于处理此次合作意向，授权人员可查看。";
+        api.site.then(function (rows) {
+          var row = rows.find(function (item) {
+            return item.kind === "contact" && item.key === "inquiry-privacy" && item.enabled;
+          });
+          if (row && row.text) disclosure.textContent = row.text;
+          var href = row && api.linkUrl(row.href);
+          if (href) {
+            var link = document.createElement("a");
+            link.href = href;
+            link.textContent = "查看完整隐私政策";
+            disclosure.append(" ", link);
+          }
+        });
+      }
+    }).catch(function () {
+      if (statusEl) statusEl.textContent = "暂时无法确认提交服务是否可用，请稍后刷新页面。";
+    });
   }
 
   if (form) {
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      if (!endpoint) {
+      if (!inquiryEnabled) {
         if (statusEl) statusEl.textContent = "合作意向提交尚未开放，当前页面不会收集或保存您填写的信息。";
         return;
       }
@@ -149,15 +173,11 @@
         inquiryMessage: document.getElementById("inquiry-message").value.trim(),
         privacyAgree: true,
       };
-      fetch(endpoint, {
+      api.request("/inquiries", {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })
-        .then(function (response) {
-          if (response.status !== 201) throw new Error("save");
-          return response.json().catch(function () { return {}; });
-        })
         .then(function (result) {
           var successText = document.getElementById("inquiry-success-text");
           if (successText) {
@@ -168,9 +188,16 @@
           successBanner.hidden = false;
           successBanner.focus();
           form.reset();
+          fillSelect(cityEl, "请选择城市", []);
+          fillSelect(districtEl, "请选择区县", []);
+          cityEl.disabled = true;
+          districtEl.disabled = true;
         })
-        .catch(function () {
-          if (statusEl) statusEl.textContent = "提交没有成功，填写内容已保留，请稍后重试。";
+        .catch(function (error) {
+          if (!statusEl) return;
+          statusEl.textContent = error.status === 400 || error.status === 429
+            ? error.message
+            : "提交没有成功，填写内容已保留，请稍后重试。";
         })
         .then(function () {
           submitBtn.disabled = false;

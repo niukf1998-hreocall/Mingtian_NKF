@@ -16,7 +16,7 @@
 
   function backUrl() {
     const next = new URLSearchParams();
-    ["q", "location", "department"].forEach((key) => {
+    ["q", "location", "department", "page"].forEach((key) => {
       const value = params.get(key);
       if (value) next.set(key, value);
     });
@@ -114,10 +114,12 @@
 
   function renderJob(job, email) {
     document.title = job.title + " | 鸣添科技";
+    const cover = window.MingtianPortal.imageUrl(job.coverImage);
     root.innerHTML = `<header class="jd-head">
         <h1>${escapeHtml(job.title)}</h1>
         <div class="jd-facts">${facts(job)}</div>
       </header>
+      ${cover ? `<img class="jd-cover" src="${escapeHtml(cover)}" alt="${escapeHtml(job.coverAlt || job.title)}" />` : ""}
       ${section("岗位职责", job.responsibilities)}
       ${section("任职要求", job.requirements)}
       ${section("加分项", job.bonus)}

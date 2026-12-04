@@ -6,12 +6,15 @@
   const board = document.querySelector("[data-job-board]");
   const filtersRoot = document.querySelector("[data-job-filters]");
   const listRoot = document.querySelector("[data-job-list]");
-  if (!api || !board || !filtersRoot || !listRoot) return;
+  const pagerRoot = document.querySelector("[data-job-pager]");
+  if (!api || !board || !filtersRoot || !listRoot || !pagerRoot) return;
 
   const params = new URLSearchParams(location.search);
   let keyword = params.get("q") || "";
   let place = params.get("location") || "";
   let department = params.get("department") || "";
+  const requestedPage = Number(params.get("page"));
+  let page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 2147483647 ? requestedPage : 1;
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
@@ -22,6 +25,7 @@
     if (keyword.trim()) next.set("q", keyword.trim());
     if (place) next.set("location", place);
     if (department) next.set("department", department);
+    if (page > 1) next.set("page", String(page));
     const query = next.toString();
     return "join.html" + (query ? "?" + query : "");
   }
@@ -31,6 +35,7 @@
     if (keyword.trim()) next.set("q", keyword.trim());
     if (place) next.set("location", place);
     if (department) next.set("department", department);
+    if (page > 1) next.set("page", String(page));
     return "job-detail.html?" + next.toString();
   }
 
@@ -123,8 +128,22 @@
         .join("")}</div>`;
   }
 
+  function renderPager(result) {
+    const pages = Math.ceil(result.total / result.pageSize);
+    pagerRoot.hidden = pages < 2;
+    if (pagerRoot.hidden) {
+      pagerRoot.replaceChildren();
+      return;
+    }
+    pagerRoot.innerHTML = `
+      <button type="button" data-job-page="previous" ${page === 1 ? "disabled" : ""}>上一页</button>
+      <span aria-live="polite">第 ${page} 页，共 ${pages} 页</span>
+      <button type="button" data-job-page="next" ${page === pages ? "disabled" : ""}>下一页</button>`;
+  }
+
   function showError() {
     filtersRoot.hidden = true;
+    pagerRoot.hidden = true;
     listRoot.innerHTML = `<div class="jb-empty"><p>招聘信息暂时无法加载，请稍后再试。</p><button type="button" data-job-retry>重试</button></div>`;
   }
 
@@ -144,10 +163,16 @@
       const departments = stable.filters.departments || [];
       if (place && !locations.includes(place)) place = "";
       if (department && !departments.includes(department)) department = "";
-      const result = await api.list({ q: keyword, location: place, department });
+      const result = await api.list({ q: keyword, location: place, department, page });
       if (current !== requestId) return;
+      const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
+      if (page > pages) {
+        page = pages;
+        return render();
+      }
       renderFilters(stable.filters, stable.total);
       renderList(result, stable.settings.notice);
+      renderPager(result);
       syncUrl();
     } catch (error) {
       if (current !== requestId) return;
@@ -160,16 +185,19 @@
   filtersRoot.addEventListener("input", (event) => {
     if (!event.target.matches("[data-job-search]")) return;
     keyword = event.target.value;
+    page = 1;
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(render, 250);
   });
   filtersRoot.addEventListener("change", (event) => {
     if (event.target.matches("[data-job-location]") && place !== event.target.value) {
       place = event.target.value;
+      page = 1;
       render();
     }
     if (event.target.matches("[data-job-department]") && department !== event.target.value) {
       department = event.target.value;
+      page = 1;
       render();
     }
   });
@@ -178,6 +206,7 @@
       keyword = "";
       place = "";
       department = "";
+      page = 1;
       render();
       return;
     }
@@ -186,6 +215,17 @@
       return;
     }
     if (event.target.closest("a")) rememberScroll();
+  });
+  pagerRoot.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-job-page]");
+    if (!button || button.disabled) return;
+    page += button.dataset.jobPage === "next" ? 1 : -1;
+    render().then(() => {
+      const direction = button.dataset.jobPage;
+      const next = pagerRoot.querySelector(`[data-job-page="${direction}"]:not([disabled])`);
+      (next || pagerRoot.querySelector("button:not([disabled])"))?.focus({ preventScroll: true });
+      board.scrollIntoView({ block: "start" });
+    });
   });
   window.addEventListener("pageshow", () => {
     if (sessionStorage.getItem("mt-jobs-return") !== "1") return;

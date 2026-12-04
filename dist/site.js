@@ -27,7 +27,9 @@
       menuBtn.setAttribute('aria-label', open ? '关闭导航菜单' : '展开导航菜单');
       menuBtn.textContent = open ? '×' : '☰';
     });
-    mobilePanel.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenu));
+    mobilePanel.addEventListener('click', (event) => {
+      if (event.target.closest('a')) closeMenu();
+    });
     addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (appDownloadDialog?.open) return;
@@ -51,7 +53,7 @@
     .querySelectorAll('.year')
     .forEach((el) => (el.textContent = String(new Date().getFullYear())));
 
-  /* APP 下载弹窗：读取 app-download.js，未开放时只显示状态。 */
+  /* APP 下载弹窗：优先使用后台配置，未开放时保留原状态。 */
   let appDownloadDialog = null;
   let appDownloadTrigger = null;
 
@@ -64,12 +66,17 @@
     };
   }
 
-  function appDownloadSettings() {
+  function appDownloadSettings(rows) {
     const source = typeof mingtianAppDownload === 'undefined' ? {} : mingtianAppDownload;
-    return {
-      ios: appPlatform(source.ios),
-      android: appPlatform(source.android)
-    };
+    function platform(key) {
+      const row = rows.find((item) => item.kind === 'contact' && item.key === 'app-' + key);
+      return row ? {
+        enabled: row.enabled,
+        url: window.MingtianPortal.linkUrl(row.href),
+        qr: window.MingtianPortal.imageUrl(row.imageUrl)
+      } : appPlatform(source[key]);
+    }
+    return { ios: platform('ios'), android: platform('android') };
   }
 
   function fillAppPlatform(card, label, platform) {
@@ -100,8 +107,8 @@
     }
   }
 
-  function createAppDownload() {
-    const settings = appDownloadSettings();
+  function createAppDownload(rows) {
+    const settings = appDownloadSettings(rows);
     const dialog = document.createElement('dialog');
     dialog.className = 'app-download';
     dialog.setAttribute('aria-labelledby', 'app-download-title');
@@ -150,8 +157,9 @@
     return dialog;
   }
 
-  function openAppDownload(trigger) {
-    if (!appDownloadDialog) appDownloadDialog = createAppDownload();
+  async function openAppDownload(trigger) {
+    const rows = await window.MingtianPortal.site;
+    if (!appDownloadDialog) appDownloadDialog = createAppDownload(rows);
     if (appDownloadDialog.open) return;
     appDownloadTrigger = mobilePanel?.contains(trigger) ? menuBtn : trigger;
     closeMenu();
