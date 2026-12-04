@@ -1,0 +1,322 @@
+/* 产业生态页正文。仅在 ecosystem.html 引用，选择器限制在 .ecosystem-page 内。 */
+.ecosystem-page {
+  overflow-x: clip;
+  background: #fff;
+}
+.ecosystem-page .eco-block h2,
+.ecosystem-page .eco-coop h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.ecosystem-page .eco-block h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.eco-block {
+  padding: 64px 0;
+}
+.eco-lead {
+  max-width: 49em;
+  margin: 14px 0 0;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* 产业生态战略 */
+.eco-strategy {
+  padding: 40px 0 36px;
+}
+.ecosystem-page .subpage-hero h1 .blue {
+  white-space: nowrap;
+}
+.eco-anchor {
+  scroll-margin-top: 16px;
+}
+.eco-links {
+  padding: 8px 0 28px;
+}
+.eco-link-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 40px;
+}
+.eco-link-grid p {
+  margin: 8px 0 0;
+  color: var(--body);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.eco-strategy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 28px 48px;
+  align-items: start;
+}
+.eco-flow {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e4eaf1;
+}
+.eco-flow-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.eco-flow-line i {
+  color: var(--action);
+  font-style: normal;
+}
+.eco-flow-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgb(8 123 232 / 0.22);
+  color: var(--action);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+.eco-flow-note svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+/* 上游 */
+.eco-up {
+  border-top: 1px solid #e4eaf1;
+}
+.eco-up-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 36px 48px;
+  align-items: stretch;
+  margin-top: 32px;
+}
+.eco-feed-media,
+.eco-side-media,
+.eco-down-media {
+  margin: 0;
+  overflow: hidden;
+  background: #f3f7fb;
+}
+.eco-feed-media,
+.eco-side-media {
+  aspect-ratio: 4 / 3;
+}
+.eco-feed-media img,
+.eco-side-media img,
+.eco-down-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.eco-feed-copy {
+  margin-top: 16px;
+}
+.eco-feed-copy p:not(.eco-keys),
+.eco-side-copy p:not(.eco-keys),
+.eco-down article > p {
+  margin: 8px 0 0;
+  color: var(--body);
+  font-size: 15px;
+  line-height: 1.75;
+}
+.eco-keys {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+.eco-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100%;
+}
+.eco-side-item {
+  display: grid;
+  grid-template-columns: minmax(148px, 0.72fr) minmax(0, 1fr);
+  gap: 16px 20px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid #e4eaf1;
+}
+.eco-side-item:first-child {
+  padding-top: 0;
+}
+.eco-side-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.eco-side-copy p {
+  font-size: 14px;
+}
+.eco-side h3 {
+  font-size: 18px;
+}
+
+/* 下游 */
+.eco-down {
+  background: #f5f8fb;
+}
+.eco-down-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 24px;
+  margin-top: 32px;
+}
+.eco-down-media {
+  margin-bottom: 14px;
+  aspect-ratio: 16 / 9;
+}
+.eco-down h3 {
+  font-size: 18px;
+}
+
+/* 未来展望 */
+.eco-future {
+  background: #fff;
+  border-top: 1px solid var(--stroke);
+}
+.eco-future-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--stroke);
+}
+.eco-future-item {
+  min-width: 0;
+  padding-right: 28px;
+}
+.eco-future-item + .eco-future-item {
+  padding-left: 28px;
+  border-left: 1px solid var(--stroke);
+}
+.eco-future-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.eco-future-head svg {
+  width: 26px;
+  height: 26px;
+  color: var(--action);
+}
+.eco-future-item p:not(.eco-focus) {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.eco-focus {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--stroke);
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+.scene-caption p {
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.eco-flow-line span {
+  color: var(--action);
+}
+
+/* 开放合作，与产品页底部商务合作一致 */
+.eco-coop {
+  background: #e8f3fc;
+  padding: 48px 0;
+}
+.eco-coop-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px 40px;
+}
+.eco-coop p {
+  max-width: 36em;
+  margin: 10px 0 0;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1100px) {
+  .eco-down-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .eco-strategy-grid,
+  .eco-up-grid,
+  .eco-future-grid {
+    grid-template-columns: 1fr;
+  }
+  .eco-feed-media {
+    max-width: 720px;
+  }
+  .eco-future-item,
+  .eco-future-item + .eco-future-item {
+    padding: 22px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--stroke);
+  }
+  .eco-future-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .eco-link-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .eco-block {
+    padding: 48px 0;
+  }
+  .eco-strategy {
+    padding: 32px 0 28px;
+  }
+  .eco-coop-inner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 640px) {
+  .eco-down-grid,
+  .eco-side-item {
+    grid-template-columns: 1fr;
+  }
+  .eco-side-media {
+    max-width: 320px;
+  }
+}

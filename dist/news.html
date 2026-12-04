@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="记录鸣添科技的发展足迹，分享蛋鸡产业数字化相关动态。" />
+    <title>公司动态 | 鸣添科技</title>
+    <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
+    <link rel="stylesheet" href="style.css?v=site-review1" />
+    <link rel="stylesheet" href="additions.css?v=site-review1" />
+    <link rel="stylesheet" href="news-page.css?v=14" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到正文</a>
+    <!-- 公共页头：七个页面各自保留一份，改导航时需要同步。 -->
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="logo" href="index.html" aria-label="返回鸣添科技首页"
+          ><img src="assets/logo/logo-horizontal-light-web.webp" alt="鸣添科技 TOMORROW 正式标识"
+        /></a>
+        <nav class="desktop-nav" aria-label="主导航">
+          <a href="index.html">首页</a><a href="solutions.html">产品与解决方案</a
+          ><a href="ecosystem.html">产业生态</a><a href="about.html">企业简介</a
+          ><a href="news.html" aria-current="page">公司动态</a><a href="join.html">加入我们</a>
+        </nav>
+        <div class="header-actions">
+          <button type="button" class="btn header-action app-download-open">APP 下载</button>
+          <a class="btn btn--primary header-action" href="contact.html">联系我们</a>
+        </div>
+        <button
+          class="menu-button"
+          aria-label="展开导航菜单"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          type="button"
+        >
+          ☰
+        </button>
+      </div>
+      <nav id="mobile-menu" class="mobile-panel" aria-label="移动端导航" hidden>
+        <a href="index.html">首页</a><a href="solutions.html">产品与解决方案</a
+        ><a href="ecosystem.html">产业生态</a><a href="about.html">企业简介</a
+        ><a href="news.html" aria-current="page">公司动态</a><a href="join.html">加入我们</a
+        ><button type="button" class="app-download-open">APP 下载</button
+        ><a href="contact.html">联系我们</a>
+      </nav>
+    </header>
+    <main id="main-content" class="news-page" tabindex="-1">
+      <section class="nw-hero" aria-label="公司动态">
+        <div class="nw-hero-glow" aria-hidden="true"></div>
+        <div class="wrap">
+          <h1>公司动态</h1>
+          <p>记录发展足迹，分享产业新知。</p>
+        </div>
+        <div class="nw-hero-mascot">
+          <img src="assets/news/mascot-banner.png" width="1024" height="839" alt="鸣添吉祥物" />
+        </div>
+      </section>
+      <section class="nw-block" id="featured-news" data-news-featured hidden></section>
+      <section class="nw-block" id="latest-news" aria-labelledby="latest-news-title">
+        <div class="wrap">
+          <div class="nw-head">
+            <div>
+              <p class="nw-kicker">LATEST NEWS</p>
+              <h2 id="latest-news-title">最新动态</h2>
+            </div>
+          </div>
+          <div class="nw-tabs" data-news-tabs role="tablist" aria-label="新闻分类"></div>
+          <div data-news-list>
+            <noscript><p class="nw-empty">请启用浏览器 JavaScript 以查看公司动态。</p></noscript>
+          </div>
+          <nav class="nw-pager" data-news-pager aria-label="新闻分页" hidden></nav>
+        </div>
+      </section>
+    </main>
+    <!-- 公共页脚：七个页面各自保留一份，改栏目时需要同步。 -->
+    <footer class="footer" id="footer">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <img
+              loading="lazy"
+              src="assets/logo/logo-horizontal-light-web.webp"
+              alt="鸣添科技品牌标识"
+            />
+            <p>一站式蛋鸡智养数字平台<br />智养好蛋 · 就在鸣添</p>
+          </div>
+          <div>
+            <h4>产品与服务</h4>
+            <a href="solutions.html#procurement">原料集采</a
+            ><a href="solutions.html#farming">AI 养殖大脑</a
+            ><a href="solutions.html#warehouse">智能数字蛋仓</a
+            ><a href="solutions.html#distribution">渠道兜底</a
+            ><a href="solutions.html#finance">金融赋能</a>
+          </div>
+          <div>
+            <h4>产业生态</h4>
+            <a href="ecosystem.html">产业链协同</a><a href="index.html#scale">产业规模展示</a
+            ><a href="solutions.html">解决方案</a>
+          </div>
+          <div>
+            <h4>关于鸣添</h4>
+            <a href="about.html">公司介绍</a><a href="about.html#culture">企业文化</a
+            ><a href="news.html">公司动态</a>
+          </div>
+          <div>
+            <h4>联系与合作</h4>
+            <a href="join.html">加入我们</a><a href="contact.html">联系我们</a
+            ><a href="contact.html#cooperate">商务合作</a
+            ><button type="button" class="app-download-open">App 下载</button>
+          </div>
+        </div>
+        <div class="footer-legal">
+          <span>© <span class="year">2026</span> 鸣添（杭州）数字技术有限公司</span>
+        </div>
+      </div>
+    </footer>
+    <script src="news-api.js?v=2" defer></script>
+    <script src="news-list.js?v=2" defer></script>
+    <script src="app-download.js" defer></script>
+    <script src="site.js?v=site-review1" defer></script>
+  </body>
+</html>

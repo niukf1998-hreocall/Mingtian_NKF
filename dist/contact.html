@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="联系鸣添科技，提交养殖、采购、渠道或供应合作意向。" />
+    <title>联系我们 | 鸣添科技</title>
+    <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
+    <link rel="stylesheet" href="style.css?v=site-review1" />
+    <link rel="stylesheet" href="additions.css?v=site-review1" />
+    <link rel="stylesheet" href="contact-page.css?v=5" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到正文</a>
+    <!-- 公共页头：七个页面各自保留一份，改导航时需要同步。 -->
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="logo" href="index.html" aria-label="返回鸣添科技首页"
+          ><img src="assets/logo/logo-horizontal-light-web.webp" alt="鸣添科技 TOMORROW 正式标识"
+        /></a>
+        <nav class="desktop-nav" aria-label="主导航">
+          <a href="index.html">首页</a><a href="solutions.html">产品与解决方案</a
+          ><a href="ecosystem.html">产业生态</a><a href="about.html">企业简介</a
+          ><a href="news.html">公司动态</a><a href="join.html">加入我们</a>
+        </nav>
+        <div class="header-actions">
+          <button type="button" class="btn header-action app-download-open">APP 下载</button>
+          <a class="btn btn--primary header-action" href="contact.html">联系我们</a>
+        </div>
+        <button
+          class="menu-button"
+          aria-label="展开导航菜单"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          type="button"
+        >
+          ☰
+        </button>
+      </div>
+      <nav id="mobile-menu" class="mobile-panel" aria-label="移动端导航" hidden>
+        <a href="index.html">首页</a><a href="solutions.html">产品与解决方案</a
+        ><a href="ecosystem.html">产业生态</a><a href="about.html">企业简介</a
+        ><a href="news.html">公司动态</a><a href="join.html">加入我们</a
+        ><button type="button" class="app-download-open">APP 下载</button
+        ><a href="contact.html" aria-current="page">联系我们</a>
+      </nav>
+    </header>
+    <main id="main-content" class="contact-page" tabindex="-1">
+      <section class="subpage-hero ct-hero" aria-label="联系我们">
+        <div class="ct-hero-glow" aria-hidden="true"></div>
+        <div class="wrap">
+          <h1>联系我们</h1>
+          <p>携手鸣添，共创产业新价值。期待与您建立联系，共同探索更多合作机会。</p>
+        </div>
+        <div class="ct-hero-mascot">
+          <img src="assets/contact/mascot-banner.png" width="1024" height="839" alt="鸣添吉祥物" />
+        </div>
+      </section>
+      <section class="ct-form-block" id="cooperate" aria-labelledby="inquiry-title">
+        <div class="wrap">
+          <form class="ct-form" id="inquiry-form" method="post" action="contact.html" novalidate>
+            <h2 id="inquiry-title">期待与您携手合作</h2>
+            <p class="ct-intro">请留下您的联系方式及合作需求，我们将安排相关业务人员与您联系。</p>
+            <div class="ct-row">
+              <div class="ct-field">
+                <label for="contact-name">联系人 <span class="ct-req">*</span></label>
+                <input id="contact-name" name="contactName" type="text" autocomplete="name" required placeholder="请输入您的姓名" />
+                <p id="error-contact-name" class="ct-error" hidden>请输入您的姓名</p>
+              </div>
+              <div class="ct-field">
+                <label for="contact-phone">手机号码 <span class="ct-req">*</span></label>
+                <input id="contact-phone" name="contactPhone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" required placeholder="请输入手机号码" />
+                <p id="error-contact-phone" class="ct-error" hidden>请输入正确的11位手机号码</p>
+              </div>
+            </div>
+            <div class="ct-region">
+              <span>所在地区 <span class="ct-req">*</span></span>
+              <div class="ct-region-grid">
+                <select id="region-province" name="province" aria-label="所在省份" required>
+                  <option value="">请选择省份</option>
+                </select>
+                <select id="region-city" name="city" aria-label="所在城市" required disabled>
+                  <option value="">请选择城市</option>
+                </select>
+                <select id="region-district" name="district" aria-label="所在区县" required disabled>
+                  <option value="">请选择区县</option>
+                </select>
+              </div>
+              <p id="error-region" class="ct-error" hidden>请完整选择省、市、区县</p>
+              <p class="ct-hint">地区选项目前包括浙江、河南、山东、江苏、河北、湖北、北京、上海的部分城市。</p>
+            </div>
+            <fieldset class="ct-intents">
+              <legend>合作意向 <span class="ct-req">*</span></legend>
+              <div class="ct-intent-grid">
+                <label class="ct-choice"><input type="radio" name="cooperationIntent" value="farm" /><span>我有养殖场，寻求合作</span></label>
+                <label class="ct-choice"><input type="radio" name="cooperationIntent" value="purchase" /><span>我需要采购鸡蛋</span></label>
+                <label class="ct-choice"><input type="radio" name="cooperationIntent" value="channel" /><span>我有销售渠道，寻求合作</span></label>
+                <label class="ct-choice"><input type="radio" name="cooperationIntent" value="supplier" /><span>我是原料或设备供应商</span></label>
+                <label class="ct-choice ct-choice-wide"><input type="radio" name="cooperationIntent" value="other" /><span>其他商务合作</span></label>
+              </div>
+              <p id="error-intent" class="ct-error" hidden>请选择一项合作意向</p>
+            </fieldset>
+            <div class="ct-field">
+              <label for="company-name">企业 / 养殖场名称 <span class="ct-optional">（选填）</span></label>
+              <input id="company-name" name="companyName" type="text" autocomplete="organization" placeholder="请输入企业或养殖场名称" />
+            </div>
+            <div class="ct-field">
+              <label for="inquiry-message">需求描述 <span class="ct-optional">（选填）</span></label>
+              <textarea id="inquiry-message" name="inquiryMessage" rows="4" placeholder="请简要描述您的合作需求"></textarea>
+            </div>
+            <div>
+              <label class="ct-agree">
+                <input id="privacy-agree" name="privacyAgree" type="checkbox" required />
+                <span>我已阅读并同意<a href="#privacy-policy">《隐私政策》</a>，同意鸣添根据我的合作需求安排相关人员与我联系。</span>
+              </label>
+              <p id="error-privacy-agree" class="ct-error" hidden>请先阅读并勾选同意《隐私政策》</p>
+            </div>
+            <div id="inquiry-success" class="ct-alert ct-success" tabindex="-1" hidden>
+              <p id="inquiry-success-text">感谢您的关注，您的合作意向已提交，我们将安排相关业务人员与您联系。</p>
+              <div class="ct-success-row">
+                <button id="inquiry-reset-btn" type="button" class="ct-reset">重新填写</button>
+              </div>
+            </div>
+            <div class="ct-actions">
+              <button id="inquiry-submit-btn" class="btn btn--primary" type="submit" disabled>
+                <span id="inquiry-submit-label">提交合作意向</span>
+              </button>
+              <p id="inquiry-status" class="ct-hint" role="status">合作意向提交尚未开放，当前页面不会收集或保存您填写的信息。</p>
+            </div>
+            <p class="ct-privacy-note" id="privacy-policy">《隐私政策》将在合作意向提交开放时一并提供。</p>
+          </form>
+        </div>
+      </section>
+    </main>
+    <!-- 公共页脚：七个页面各自保留一份，改栏目时需要同步。 -->
+    <footer class="footer" id="footer">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <img
+              loading="lazy"
+              src="assets/logo/logo-horizontal-light-web.webp"
+              alt="鸣添科技品牌标识"
+            />
+            <p>一站式蛋鸡智养数字平台<br />智养好蛋 · 就在鸣添</p>
+          </div>
+          <div>
+            <h4>产品与服务</h4>
+            <a href="solutions.html#procurement">原料集采</a
+            ><a href="solutions.html#farming">AI 养殖大脑</a
+            ><a href="solutions.html#warehouse">智能数字蛋仓</a
+            ><a href="solutions.html#distribution">渠道兜底</a
+            ><a href="solutions.html#finance">金融赋能</a>
+          </div>
+          <div>
+            <h4>产业生态</h4>
+            <a href="ecosystem.html">产业链协同</a><a href="index.html#scale">产业规模展示</a
+            ><a href="solutions.html">解决方案</a>
+          </div>
+          <div>
+            <h4>关于鸣添</h4>
+            <a href="about.html">公司介绍</a><a href="about.html#culture">企业文化</a
+            ><a href="news.html">公司动态</a>
+          </div>
+          <div>
+            <h4>联系与合作</h4>
+            <a href="join.html">加入我们</a><a href="contact.html">联系我们</a
+            ><a href="contact.html#cooperate">商务合作</a
+            ><button type="button" class="app-download-open">App 下载</button>
+          </div>
+        </div>
+        <div class="footer-legal">
+          <span>© <span class="year">2026</span> 鸣添（杭州）数字技术有限公司</span>
+        </div>
+      </div>
+    </footer>
+    <script src="contact.js?v=2" defer></script>
+    <script src="app-download.js" defer></script>
+    <script src="site.js?v=site-review1" defer></script>
+  </body>
+</html>

@@ -1,0 +1,169 @@
+/* 职位详情页。选择器限制在 .job-detail-page 内。 */
+.job-detail-page {
+  background: #fff;
+}
+.job-detail-page .jd-crumb {
+  border-bottom: 1px solid var(--stroke);
+  background: var(--wash);
+}
+.job-detail-page .jd-crumb nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 16px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.job-detail-page .jd-crumb a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.job-detail-page .jd-crumb a:hover {
+  color: var(--action);
+}
+.job-detail-page .jd-article,
+.job-detail-page .jd-state {
+  width: min(960px, calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
+  padding: 48px 0 72px;
+}
+.job-detail-page .jd-head {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--stroke);
+}
+.job-detail-page h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.job-detail-page .jd-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 32px;
+  margin-top: 22px;
+}
+.job-detail-page .jd-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+.job-detail-page .jd-facts span,
+.job-detail-page .jd-mail span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.job-detail-page .jd-facts strong,
+.job-detail-page .jd-mail strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.job-detail-page .jd-block {
+  margin-top: 32px;
+}
+.job-detail-page .jd-block h2,
+.job-detail-page .jd-apply h2 {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.35;
+}
+.job-detail-page .jd-rich {
+  color: var(--body);
+  font-size: 17px;
+  line-height: 1.8;
+}
+.job-detail-page .jd-rich > * + * {
+  margin-top: 12px;
+}
+.job-detail-page .jd-rich p,
+.job-detail-page .jd-rich li {
+  margin: 0;
+}
+.job-detail-page .jd-rich ul,
+.job-detail-page .jd-rich ol {
+  margin: 0;
+  padding-left: 1.3em;
+}
+.job-detail-page .jd-rich li + li {
+  margin-top: 8px;
+}
+.job-detail-page .jd-apply {
+  margin-top: 36px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: var(--wash);
+  padding: 24px;
+}
+.job-detail-page .jd-apply > p,
+.job-detail-page .jd-mail-missing,
+.job-detail-page .jd-state p {
+  margin: 0;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.8;
+}
+.job-detail-page .jd-mail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: #fff;
+  padding: 16px;
+}
+.job-detail-page .jd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.job-detail-page .jd-actions .btn,
+.job-detail-page .jd-copy,
+.job-detail-page .jd-state button {
+  min-height: 44px;
+}
+.job-detail-page .jd-copy,
+.job-detail-page .jd-state button,
+.job-detail-page .jd-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid #aacdeb;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 16px;
+  color: var(--action);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.job-detail-page .jd-copy-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.job-detail-page .jd-return {
+  margin: 36px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--stroke);
+}
+.job-detail-page .jd-state .jd-back,
+.job-detail-page .jd-state button {
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .job-detail-page .jd-mail {
+    grid-template-columns: 1fr;
+  }
+}

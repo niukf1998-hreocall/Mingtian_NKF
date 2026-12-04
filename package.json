@@ -1,0 +1,12 @@
+{
+  "name": "mingtian-website",
+  "private": true,
+  "description": "鸣添科技官网静态站点。dist 目录是当前实际运行和发布的网站。",
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
+  }
+}

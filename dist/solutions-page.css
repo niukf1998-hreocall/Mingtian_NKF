@@ -1,0 +1,368 @@
+/* 产品与解决方案页正文。选择器限制在 .solutions-page 内，Banner 样式仍在 additions.css。 */
+.solutions-page .solutions-hero-copy .eyebrow {
+  margin-bottom: 8px;
+}
+.solutions-page {
+  overflow-x: clip;
+  background: #fff;
+}
+.solutions-page .sp-block h2,
+.solutions-page .sp-coop h2 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.solutions-page .sp-block h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.sp-block {
+  padding: 64px 0;
+}
+.sp-anchor {
+  scroll-margin-top: 16px;
+}
+.sp-index {
+  padding-bottom: 28px;
+}
+.sp-index-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 36px;
+  margin-top: 28px;
+}
+.sp-index-grid h3 {
+  font-size: 18px;
+}
+.sp-index-grid p {
+  margin: 8px 0 0;
+  color: var(--body);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 核心竞争优势 */
+.sp-adv {
+  background: var(--wash);
+  color: var(--ink);
+  border-block: 1px solid var(--stroke);
+}
+.sp-adv-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+  gap: 40px 48px;
+  align-items: center;
+}
+.sp-adv-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 20px 28px;
+  align-items: end;
+  margin: 28px 0 22px;
+  padding: 22px 0;
+  border-top: 1px solid var(--stroke);
+  border-bottom: 1px solid var(--stroke);
+}
+.sp-adv-num {
+  display: block;
+  color: var(--action);
+  font-size: clamp(50px, 5vw, 68px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.sp-adv-label {
+  display: block;
+  margin-top: 8px;
+  color: var(--body);
+  font-size: 18px;
+  font-weight: 700;
+}
+.sp-adv-pay {
+  padding-left: 28px;
+  border-left: 1px solid var(--stroke);
+}
+.sp-adv-pay strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(28px, 2.6vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sp-adv-pay span,
+.sp-adv-lead,
+.sp-adv-note,
+.sp-adv-points p {
+  color: var(--body);
+}
+.sp-adv-pay span {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.sp-adv-lead {
+  max-width: 40em;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.sp-adv-visual {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: #fff;
+  list-style: none;
+  counter-reset: payment-step;
+}
+.sp-adv-visual li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  counter-increment: payment-step;
+}
+.sp-adv-visual li + li {
+  border-top: 1px solid var(--stroke);
+}
+.sp-adv-visual li::before {
+  content: counter(payment-step, decimal-leading-zero);
+  color: var(--action);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sp-adv-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin: 36px 0 0;
+  padding: 28px 0 0;
+  border-top: 1px solid var(--stroke);
+  list-style: none;
+}
+.sp-adv-points p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.sp-adv-note {
+  margin: 22px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* 三大服务 */
+.sp-services h2,
+.sp-flow h2,
+.sp-coop h2 {
+  color: var(--ink);
+}
+.sp-intro {
+  max-width: 760px;
+  margin: 14px 0 0;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.8;
+}
+.sp-service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 32px;
+  margin-top: 36px;
+}
+.sp-service {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-service-media {
+  margin: 0 0 16px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #f3f7fb;
+}
+.sp-service-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.sp-service-index {
+  margin: 0;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.sp-service h3 {
+  margin-top: 6px;
+  font-size: 22px;
+}
+.sp-service > p {
+  margin: 10px 0 0;
+  color: var(--body);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.sp-service ul {
+  margin: auto 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid #e4eaf1;
+  list-style: none;
+}
+.sp-service li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.sp-service li:first-child {
+  margin-top: 0;
+}
+.sp-service svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--blue);
+}
+
+/* 服务流程 */
+.sp-flow {
+  background: #f5f8fb;
+}
+.sp-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-steps::before {
+  content: "";
+  position: absolute;
+  top: 27px;
+  right: 8%;
+  left: 8%;
+  height: 1px;
+  background: #d5e0ea;
+}
+.sp-step {
+  position: relative;
+  min-width: 0;
+}
+.sp-step-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid #d5e0ea;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--blue);
+}
+.sp-step-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.sp-step-no {
+  display: block;
+  margin: 14px 0 6px;
+  color: var(--action);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.sp-step p {
+  margin: 8px 0 0;
+  color: var(--body);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 商务合作 */
+.sp-coop {
+  background: #e8f3fc;
+}
+.sp-coop-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px 40px;
+}
+.sp-coop p {
+  max-width: 36em;
+  margin: 10px 0 0;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+@media (max-width: 960px) {
+  .sp-adv-main {
+    grid-template-columns: 1fr;
+  }
+  .sp-adv-visual {
+    max-width: 640px;
+  }
+  .sp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+  .sp-steps::before {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .sp-service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .sp-index-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .sp-block {
+    padding: 48px 0;
+  }
+  .sp-adv-metrics,
+  .sp-adv-points {
+    grid-template-columns: 1fr;
+  }
+  .sp-adv-pay {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .sp-coop-inner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 640px) {
+  .sp-service-grid,
+  .sp-steps {
+    grid-template-columns: 1fr;
+  }
+  .sp-adv-num {
+    font-size: 64px;
+  }
+}

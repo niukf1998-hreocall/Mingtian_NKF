@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="蛋品与数字化资金流转场景占位图">
+  <rect width="1200" height="900" fill="#e7eef5"/>
+  <g fill="none" stroke="#087BE8" stroke-width="8" stroke-linejoin="round">
+    <rect x="120" y="250" width="420" height="280" rx="16"/>
+    <ellipse cx="210" cy="360" rx="42" ry="54"/>
+    <ellipse cx="330" cy="360" rx="42" ry="54"/>
+    <ellipse cx="450" cy="360" rx="42" ry="54"/>
+    <path d="M168 470h324"/>
+  </g>
+  <g fill="none" stroke="#11294c" stroke-width="8" stroke-linecap="round">
+    <rect x="660" y="250" width="420" height="280" rx="16"/>
+    <path d="M730 360h280M730 430h200M730 500h240"/>
+  </g>
+  <path d="M560 390h80" fill="none" stroke="#087BE8" stroke-width="8" stroke-linecap="round"/>
+  <path d="M612 368l28 22-28 22" fill="none" stroke="#087BE8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="600" y="640" text-anchor="middle" fill="#415671" font-family="Microsoft YaHei, sans-serif" font-size="32">场景图片待补充</text>
+</svg>
