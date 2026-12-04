@@ -9,7 +9,7 @@
     <title>联系我们 | 鸣添科技</title>
     <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
     <link rel="stylesheet" href="style.css?v=site-review1" />
-    <link rel="stylesheet" href="additions.css?v=site-review1" />
+    <link rel="stylesheet" href="additions.css?v=cms1" />
     <link rel="stylesheet" href="contact-page.css?v=5" />
   </head>
   <body>
@@ -51,18 +51,19 @@
       <section class="subpage-hero ct-hero" aria-label="联系我们">
         <div class="ct-hero-glow" aria-hidden="true"></div>
         <div class="wrap">
-          <h1>联系我们</h1>
-          <p>携手鸣添，共创产业新价值。期待与您建立联系，共同探索更多合作机会。</p>
+          <h1 data-cms-copy="contact-hero-copy" data-cms-field="title">联系我们</h1>
+          <p data-cms-copy="contact-hero-copy" data-cms-field="text">携手鸣添，共创产业新价值。期待与您建立联系，共同探索更多合作机会。</p>
         </div>
         <div class="ct-hero-mascot">
-          <img src="assets/contact/mascot-banner.png" width="1024" height="839" alt="鸣添吉祥物" />
+          <img data-cms-image="contact-banner" src="assets/contact/mascot-banner.png" width="1024" height="839" alt="鸣添吉祥物" />
         </div>
       </section>
       <section class="ct-form-block" id="cooperate" aria-labelledby="inquiry-title">
+        <div class="wrap" data-business-contact hidden></div>
         <div class="wrap">
           <form class="ct-form" id="inquiry-form" method="post" action="contact.html" novalidate>
-            <h2 id="inquiry-title">期待与您携手合作</h2>
-            <p class="ct-intro">请留下您的联系方式及合作需求，我们将安排相关业务人员与您联系。</p>
+            <h2 id="inquiry-title" data-cms-copy="contact-inquiry-copy" data-cms-field="title">期待与您携手合作</h2>
+            <p class="ct-intro" data-cms-copy="contact-inquiry-copy" data-cms-field="text">请留下您的联系方式及合作需求，我们将安排相关业务人员与您联系。</p>
             <div class="ct-row">
               <div class="ct-field">
                 <label for="contact-name">联系人 <span class="ct-req">*</span></label>
@@ -176,8 +177,9 @@
         </div>
       </div>
     </footer>
-    <script src="contact.js?v=2" defer></script>
+    <script src="portal-config.js" defer></script>
+    <script src="contact.js?v=cms1" defer></script>
     <script src="app-download.js" defer></script>
-    <script src="site.js?v=site-review1" defer></script>
+    <script src="site.js?v=cms1" defer></script>
   </body>
 </html>

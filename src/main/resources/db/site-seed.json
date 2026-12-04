@@ -1,0 +1,500 @@
+[
+  {
+    "kind": "image",
+    "key": "home-mascot",
+    "title": "首页 · 首屏吉祥物",
+    "imageUrl": "/assets/mascot/mingming-gesture.png",
+    "imageAlt": "鸣添吉祥物鸣鸣"
+  },
+  {
+    "kind": "image",
+    "key": "home-procurement",
+    "title": "首页 · 原料集采",
+    "imageUrl": "/assets/services/procurement-web.webp",
+    "imageAlt": ""
+  },
+  {
+    "kind": "image",
+    "key": "home-farming",
+    "title": "首页 · AI 养殖大脑",
+    "imageUrl": "/assets/services/ai-farming-web.webp",
+    "imageAlt": ""
+  },
+  {
+    "kind": "image",
+    "key": "home-warehouse",
+    "title": "首页 · 智能数字蛋仓",
+    "imageUrl": "/assets/services/egg-warehouse-web.webp",
+    "imageAlt": ""
+  },
+  {
+    "kind": "image",
+    "key": "home-distribution",
+    "title": "首页 · 渠道跑店",
+    "imageUrl": "/assets/services/distribution-web.webp",
+    "imageAlt": ""
+  },
+  {
+    "kind": "image",
+    "key": "home-finance",
+    "title": "首页 · 供应链金融赋能",
+    "imageUrl": "/assets/services/finance-web.webp",
+    "imageAlt": ""
+  },
+  {
+    "kind": "image",
+    "key": "home-services",
+    "title": "首页 · 数字服务生态",
+    "imageUrl": "/assets/services/service-ecosystem.png",
+    "imageAlt": "4+1 数字服务生态，鸣鸣与五项服务能力"
+  },
+  {
+    "kind": "image",
+    "key": "home-ai-panel",
+    "title": "首页 · AI 场景（历史区块）",
+    "imageUrl": "/assets/generated/ai-laptop.webp",
+    "imageAlt": ""
+  },
+  {
+    "kind": "image",
+    "key": "home-warehouse-panel",
+    "title": "首页 · 数字蛋仓场景（历史区块）",
+    "imageUrl": "/assets/services/egg-warehouse-web.webp",
+    "imageAlt": "智能数字蛋仓临时展示，鸣鸣扫描鸡蛋"
+  },
+  {
+    "kind": "image",
+    "key": "home-eco-feed",
+    "title": "首页 · 产业生态原料（历史区块）",
+    "imageUrl": "/assets/generated/feed.webp",
+    "imageAlt": "原料采购及仓储场景"
+  },
+  {
+    "kind": "image",
+    "key": "home-eco-hens",
+    "title": "首页 · 产业生态养殖（历史区块）",
+    "imageUrl": "/assets/generated/hens.webp",
+    "imageAlt": "现代化蛋鸡养殖场景"
+  },
+  {
+    "kind": "image",
+    "key": "home-eco-sorting",
+    "title": "首页 · 产业生态分级（历史区块）",
+    "imageUrl": "/assets/generated/sorting.webp",
+    "imageAlt": "自动化鸡蛋分级设备"
+  },
+  {
+    "kind": "image",
+    "key": "home-eco-logistics",
+    "title": "首页 · 产业生态物流（历史区块）",
+    "imageUrl": "/assets/generated/logistics.webp",
+    "imageAlt": "现代农业物流运输场景"
+  },
+  {
+    "kind": "image",
+    "key": "home-story-photo",
+    "title": "首页 · 品牌故事（历史区块）",
+    "imageUrl": "/assets/generated/story-lobby.jpg",
+    "imageAlt": ""
+  },
+  {
+    "kind": "image",
+    "key": "about-banner",
+    "title": "企业简介 · Banner 配图",
+    "imageUrl": "/assets/about/mascot-wave.png",
+    "imageAlt": "鸣添吉祥物"
+  },
+  {
+    "kind": "image",
+    "key": "about-intro",
+    "title": "企业简介 · 蛋品分级",
+    "imageUrl": "/assets/generated/sorting.webp",
+    "imageAlt": "蛋品分级与品质管理场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "about-hangzhou",
+    "title": "企业简介 · 杭州城市风貌",
+    "imageUrl": "/assets/about/hangzhou-headquarters.jpg",
+    "imageAlt": "杭州城市风貌，不代表鸣添办公大楼"
+  },
+  {
+    "kind": "image",
+    "key": "about-luoyang",
+    "title": "企业简介 · 洛阳城市风貌",
+    "imageUrl": "/assets/about/luoyang-headquarters.jpg",
+    "imageAlt": "洛阳城市风貌，不代表鸣添办公大楼"
+  },
+  {
+    "kind": "image",
+    "key": "about-brand",
+    "title": "企业简介 · 品牌品质场景",
+    "imageUrl": "/assets/illustrations/eggs.jpg",
+    "imageAlt": "鸡蛋品质场景"
+  },
+  {
+    "kind": "image",
+    "key": "solutions-banner",
+    "title": "产品与解决方案 · Banner 配图",
+    "imageUrl": "/assets/solutions/product-solutions-hero.png",
+    "imageAlt": "鸣添吉祥物与智慧养殖、智能仓储、物流运输、智慧经营场景"
+  },
+  {
+    "kind": "image",
+    "key": "solutions-scanner",
+    "title": "产品与解决方案 · 扫码设备",
+    "imageUrl": "/assets/digital-applications/pda-scanner.jpg",
+    "imageAlt": "仓储现场的手持终端、地牛与蛋品托盘"
+  },
+  {
+    "kind": "image",
+    "key": "solutions-platform",
+    "title": "产品与解决方案 · 经营工作台",
+    "imageUrl": "/assets/digital-applications/operation-desk.jpg",
+    "imageAlt": "电脑上的鸣添数字化管理界面"
+  },
+  {
+    "kind": "image",
+    "key": "solutions-logistics",
+    "title": "产品与解决方案 · 物流场景",
+    "imageUrl": "/assets/generated/logistics.webp",
+    "imageAlt": "仓储月台与待发运的蛋品托盘"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-banner",
+    "title": "产业生态 · Banner 配图",
+    "imageUrl": "/assets/ecosystem/ecosystem-hero.png",
+    "imageAlt": "鸣添吉祥物与产业园区、养殖场及蛋品流通场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-feed",
+    "title": "产业生态 · 饲料原料",
+    "imageUrl": "/assets/generated/feed.webp",
+    "imageAlt": "饲料原料与加工设施场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-chicks",
+    "title": "产业生态 · 鸡苗",
+    "imageUrl": "/assets/ecosystem/upstream-chicks-scene.webp",
+    "imageAlt": "蛋鸡育雏舍内的鸡苗与饲喂设施，场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-health",
+    "title": "产业生态 · 动保",
+    "imageUrl": "/assets/ecosystem/upstream-health-scene.webp",
+    "imageAlt": "禽场动保用品和冷藏箱，场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-packaging",
+    "title": "产业生态 · 包材",
+    "imageUrl": "/assets/ecosystem/upstream-packaging-scene.webp",
+    "imageAlt": "蛋品周转用的纸浆蛋托与外箱，场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-wholesale",
+    "title": "产业生态 · 批发",
+    "imageUrl": "/assets/ecosystem/downstream-wholesale-scene.webp",
+    "imageAlt": "蛋品批发仓内的托盘与工作人员，场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-retail",
+    "title": "产业生态 · 零售",
+    "imageUrl": "/assets/ecosystem/downstream-retail-scene.webp",
+    "imageAlt": "商超货架上的盒装鸡蛋，场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-catering",
+    "title": "产业生态 · 餐饮",
+    "imageUrl": "/assets/ecosystem/downstream-catering-scene.webp",
+    "imageAlt": "中央厨房工作人员在备料台处理鸡蛋，场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "ecosystem-processing",
+    "title": "产业生态 · 蛋品加工",
+    "imageUrl": "/assets/ecosystem/downstream-processing-scene.webp",
+    "imageAlt": "蛋品加工设施内的不锈钢设备和鸡蛋输送线，场景示意"
+  },
+  {
+    "kind": "image",
+    "key": "news-banner",
+    "title": "公司动态 · Banner 配图",
+    "imageUrl": "/assets/news/mascot-banner.png",
+    "imageAlt": "鸣添吉祥物"
+  },
+  {
+    "kind": "image",
+    "key": "join-banner",
+    "title": "加入我们 · Banner 配图",
+    "imageUrl": "/assets/mascot/mingming-wave.png",
+    "imageAlt": "鸣添吉祥物"
+  },
+  {
+    "kind": "image",
+    "key": "contact-banner",
+    "title": "联系我们 · Banner 配图",
+    "imageUrl": "/assets/contact/mascot-banner.png",
+    "imageAlt": "鸣添吉祥物"
+  },
+  {
+    "kind": "image",
+    "key": "home-app-farming",
+    "title": "首页 · 数字应用 · 智慧养殖",
+    "imageUrl": "/assets/digital-applications/egg-counter.jpg",
+    "imageAlt": "鸡舍输送线旁的数蛋设备"
+  },
+  {
+    "kind": "image",
+    "key": "home-app-warehouse",
+    "title": "首页 · 数字应用 · 智能仓储",
+    "imageUrl": "/assets/digital-applications/pda-scanner.jpg",
+    "imageAlt": "蛋品仓储场景中的手持扫码终端"
+  },
+  {
+    "kind": "image",
+    "key": "home-app-distribution",
+    "title": "首页 · 数字应用 · 产销协同",
+    "imageUrl": "/assets/generated/logistics.webp",
+    "imageAlt": "现代农业物流运输场景"
+  },
+  {
+    "kind": "image",
+    "key": "home-app-operation",
+    "title": "首页 · 数字应用 · 智慧经营",
+    "imageUrl": "/assets/digital-applications/operation-desk.jpg",
+    "imageAlt": "电脑屏幕上的经营数据与图表"
+  },
+  {
+    "kind": "image",
+    "key": "home-closing-bg",
+    "title": "首页 · 合作收尾背景",
+    "imageUrl": "/assets/generated/valley.webp"
+  },
+  {
+    "kind": "banner",
+    "key": "home-hero",
+    "title": "智养好蛋 · 就在鸣添",
+    "text": "把养殖记录、蛋品仓储和产销对接放在同一个平台。",
+    "subtitle": "了解解决方案",
+    "href": "/solutions.html",
+    "imageUrl": "/assets/generated/hero-farm.webp",
+    "enabled": true,
+    "sortOrder": 10
+  },
+  {
+    "kind": "section",
+    "key": "home-updates",
+    "title": "首页 · 推荐动态",
+    "enabled": false
+  },
+  {
+    "kind": "contact",
+    "key": "app-ios",
+    "title": "iOS 版本",
+    "enabled": false
+  },
+  {
+    "kind": "contact",
+    "key": "app-android",
+    "title": "Android 版本",
+    "enabled": false
+  },
+  {
+    "kind": "contact",
+    "key": "business-contact",
+    "title": "商务联系",
+    "enabled": false
+  },
+  {
+    "kind": "contact",
+    "key": "recruitment-email",
+    "title": "招聘邮箱"
+  },
+  {
+    "kind": "contact",
+    "key": "recruitment-notice",
+    "title": "招聘公告"
+  },
+  {
+    "kind": "nav",
+    "key": "index",
+    "title": "首页",
+    "href": "/index.html",
+    "sortOrder": 10
+  },
+  {
+    "kind": "nav",
+    "key": "solutions",
+    "title": "产品与解决方案",
+    "href": "/solutions.html",
+    "sortOrder": 20
+  },
+  {
+    "kind": "nav",
+    "key": "ecosystem",
+    "title": "产业生态",
+    "href": "/ecosystem.html",
+    "sortOrder": 30
+  },
+  {
+    "kind": "nav",
+    "key": "about",
+    "title": "企业简介",
+    "href": "/about.html",
+    "sortOrder": 40
+  },
+  {
+    "kind": "nav",
+    "key": "news",
+    "title": "公司动态",
+    "href": "/news.html",
+    "sortOrder": 50
+  },
+  {
+    "kind": "nav",
+    "key": "join",
+    "title": "加入我们",
+    "href": "/join.html",
+    "sortOrder": 60
+  },
+  {
+    "kind": "nav",
+    "key": "contact",
+    "title": "联系我们",
+    "href": "/contact.html",
+    "sortOrder": 70
+  },
+  {
+    "kind": "text",
+    "key": "solutions-hero-copy",
+    "title": "产品与解决方案",
+    "text": "面向蛋鸡产业的真实业务场景，提供从养殖到经营的全链路数字化解决方案，让生产更高效、流通更顺畅、经营更可控。"
+  },
+  {
+    "kind": "text",
+    "key": "ecosystem-hero-copy",
+    "title": "蛋鸡产业生态",
+    "text": "从饲料、鸡苗到蛋品销售，了解鸣添如何连接养殖场、供应商与采购方。"
+  },
+  {
+    "kind": "text",
+    "key": "about-hero-copy",
+    "title": "关于鸣添科技",
+    "text": "鸣添是一站式蛋鸡智养数字平台，服务养殖生产、数字蛋仓与蛋品流通。"
+  },
+  {
+    "kind": "text",
+    "key": "news-hero-copy",
+    "title": "公司动态",
+    "text": "记录发展足迹，分享产业新知。"
+  },
+  {
+    "kind": "text",
+    "key": "join-hero-copy",
+    "title": "加入我们",
+    "text": "与志同道合的人，共创产业新未来。"
+  },
+  {
+    "kind": "text",
+    "key": "contact-hero-copy",
+    "title": "联系我们",
+    "text": "携手鸣添，共创产业新价值。期待与您建立联系，共同探索更多合作机会。"
+  },
+  {
+    "kind": "text",
+    "key": "home-hero-chip",
+    "title": "一站式蛋鸡智养数字平台"
+  },
+  {
+    "kind": "text",
+    "key": "home-services-copy",
+    "title": "首页数字服务文案",
+    "text": "按养殖场的实际需要，从采购、生产管理、仓储和销售等环节选择服务。"
+  },
+  {
+    "kind": "text",
+    "key": "home-app-copy",
+    "title": "智能硬件 × 数字平台",
+    "text": "让数字科技融入蛋鸡产业的实际业务场景。"
+  },
+  {
+    "kind": "text",
+    "key": "home-closing-copy",
+    "title": "与鸣添合作",
+    "text": "携手产业伙伴，共建开放、协同、可持续的蛋鸡产业新生态，推动中国蛋鸡产业高质量发展。"
+  },
+  {
+    "kind": "text",
+    "key": "about-intro-copy",
+    "title": "以数字科技，重塑蛋鸡产业价值",
+    "text": "鸣添科技成立于2026年，是一家专注于蛋鸡全产业链数字化赋能的科技型企业。"
+  },
+  {
+    "kind": "text",
+    "key": "about-platform-copy",
+    "title": "企业简介 · 平台",
+    "text": "公司以一站式蛋鸡智养数字平台为核心，融合产业经验与数字技术，致力于让养殖更智慧、品质更可靠、交易更透明、蛋源可追溯。"
+  },
+  {
+    "kind": "text",
+    "key": "about-industry-copy",
+    "title": "企业简介 · 产业",
+    "text": "依托对蛋鸡产业的深入理解，鸣添持续推动养殖生产、蛋品品质、销售流通与生态供应链的数字化协同，助力产业参与者提升经营效率，共建可持续发展的产业生态。"
+  },
+  {
+    "kind": "text",
+    "key": "about-headquarters-copy",
+    "title": "科技驱动，产业协同",
+    "text": "以杭州科技总部与洛阳生态总部为战略支点，推动数字技术与产业资源深度融合，形成科技研发与产业运营相互协同的发展体系。"
+  },
+  {
+    "kind": "text",
+    "key": "contact-inquiry-copy",
+    "title": "期待与您携手合作",
+    "text": "请留下您的联系方式及合作需求，我们将安排相关业务人员与您联系。"
+  },
+  {
+    "kind": "text",
+    "key": "home-procurement-copy",
+    "title": "原料集采",
+    "text": "集中采购，优化供应成本"
+  },
+  {
+    "kind": "text",
+    "key": "home-farming-copy",
+    "title": "AI 养殖大脑",
+    "text": "数据驱动，辅助养殖管理"
+  },
+  {
+    "kind": "text",
+    "key": "home-warehouse-copy",
+    "title": "智能数字蛋仓",
+    "text": "数字仓储，强化品质管理"
+  },
+  {
+    "kind": "text",
+    "key": "home-distribution-copy",
+    "title": "渠道跑店",
+    "text": "连接产销，拓展销售渠道"
+  },
+  {
+    "kind": "text",
+    "key": "home-finance-copy",
+    "title": "供应链金融赋能",
+    "text": "产业协同，支持资金周转"
+  },
+  {
+    "kind": "contact",
+    "key": "inquiry-privacy",
+    "title": "合作表单数据告知",
+    "text": "您提交的姓名、手机号码、地区及合作需求仅用于处理此次合作意向，授权人员可查看。"
+  }
+]

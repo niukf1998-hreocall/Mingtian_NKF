@@ -33,3 +33,8 @@ ehthumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Java CMS
+/target/
+/data/
+/scripts/__pycache__/

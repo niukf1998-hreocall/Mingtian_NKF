@@ -9,8 +9,8 @@
     <title>加入我们 | 鸣添科技</title>
     <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
     <link rel="stylesheet" href="style.css?v=site-review1" />
-    <link rel="stylesheet" href="additions.css?v=site-review1" />
-    <link rel="stylesheet" href="jobs-page.css?v=4" />
+    <link rel="stylesheet" href="additions.css?v=cms1" />
+    <link rel="stylesheet" href="jobs-page.css?v=cms1" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -51,12 +51,12 @@
       <section class="subpage-hero jb-hero" aria-label="加入我们">
         <div class="jb-hero-glow" aria-hidden="true"></div>
         <div class="wrap">
-          <h1>加入我们</h1>
-          <p>与志同道合的人，共创产业新未来。</p>
+          <h1 data-cms-copy="join-hero-copy" data-cms-field="title">加入我们</h1>
+          <p data-cms-copy="join-hero-copy" data-cms-field="text">与志同道合的人，共创产业新未来。</p>
           <p>期待有专业能力、创新精神与产业热情的你，与鸣添共同推动蛋鸡产业数字化发展。</p>
         </div>
         <div class="jb-hero-mascot">
-          <img src="assets/mascot/mingming-wave.png" width="1066" height="1388" alt="鸣添吉祥物" />
+          <img data-cms-image="join-banner" src="assets/mascot/mingming-wave.png" width="1066" height="1388" alt="鸣添吉祥物" />
         </div>
       </section>
       <section class="jb-board" id="positions" data-job-board aria-labelledby="positions-title">
@@ -68,6 +68,7 @@
           <div data-job-list>
             <noscript><p class="jb-empty">请启用浏览器 JavaScript 以查看招聘岗位。</p></noscript>
           </div>
+          <nav class="jb-pager" data-job-pager aria-label="招聘列表分页" hidden></nav>
         </div>
       </section>
     </main>
@@ -113,9 +114,10 @@
         </div>
       </div>
     </footer>
-    <script src="jobs-api.js?v=2" defer></script>
-    <script src="jobs-list.js?v=2" defer></script>
+    <script src="portal-config.js" defer></script>
+    <script src="jobs-api.js?v=cms1" defer></script>
+    <script src="jobs-list.js?v=cms1" defer></script>
     <script src="app-download.js" defer></script>
-    <script src="site.js?v=site-review1" defer></script>
+    <script src="site.js?v=cms1" defer></script>
   </body>
 </html>

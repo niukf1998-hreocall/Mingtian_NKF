@@ -725,7 +725,7 @@ body > main {
 
 /* 首页企业简介、公司动态先从首页移除，保留代码，不占高度。 */
 #story,
-#updates {
+#updates[hidden] {
   display: none;
 }
 
@@ -1086,4 +1086,30 @@ html.app-download-lock body {
     font-size: clamp(14px, 1.05cqi, 18px);
     line-height: 1.75;
   }
+}
+
+/* CMS controls share the existing visual system and appear only when configured. */
+.site-header a[hidden],
+[data-business-contact][hidden] {
+  display: none;
+}
+.cms-banner-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cms-banner-controls button {
+  padding: 6px 12px;
+  border: 1px solid #d0e4fa;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--action);
+  cursor: pointer;
+}
+.cms-business-card {
+  margin-bottom: 22px;
+  white-space: pre-line;
 }

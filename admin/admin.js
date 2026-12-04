@@ -1,0 +1,1221 @@
+'use strict';
+
+const byId = (id) => document.getElementById(id);
+const field = (name, label, type = 'text', options = {}) => ({ name, label, type, ...options });
+const STATUS = {
+  draft: '草稿',
+  published: '已发布',
+  offline: '已下架',
+  open: '招聘中',
+  closed: '已结束',
+  enabled: '启用',
+  disabled: '停用',
+  new: '待查看',
+  read: '已查看',
+  handled: '已处理'
+};
+const SITE_KIND = {
+  banner: '首页主视觉',
+  nav: '导航栏目',
+  image: '图片替换位',
+  text: '页面文字',
+  contact: '联系与招聘信息',
+  section: '区块开关'
+};
+const ORIGINAL_NAV = new Set([
+  'index',
+  'solutions',
+  'ecosystem',
+  'about',
+  'news',
+  'join',
+  'contact'
+]);
+const INTENT = {
+  farm: '养殖场合作',
+  purchase: '鸡蛋采购',
+  channel: '销售渠道合作',
+  supplier: '原料或设备供应',
+  other: '其他商务合作'
+};
+const slug = {
+  required: true,
+  pattern: '[a-z0-9]+(?:-[a-z0-9]+)*',
+  hint: '使用小写字母、数字和连字符。'
+};
+const siteKey = {
+  required: true,
+  max: 100,
+  pattern: '[a-z0-9][a-z0-9_\\-]*',
+  hint: '站点用键名定位内容，请使用唯一键名。'
+};
+const imageAccept = 'image/jpeg,image/png,image/gif,image/webp';
+const SITE_FIELDS = [
+  field('kind', '类型', 'select', { options: SITE_KIND, required: true }),
+  field('key', '键名', 'text', siteKey),
+  field('title', '标题', 'text', { max: 200 }),
+  field('subtitle', '副标题', 'text', { max: 1000 }),
+  field('text', '正文或设置值', 'textarea', { max: 8000, wide: true }),
+  field('imageUrl', '图片', 'image', { wide: true }),
+  field('imageAlt', '图片替代文字', 'text', { max: 200 }),
+  field('href', '链接地址', 'text', {
+    max: 1000,
+    hint: '网站内路径以 / 开头，外部地址使用 HTTPS。'
+  }),
+  field('sortOrder', '排序', 'number', { default: 0, hint: '数字越小越靠前。' }),
+  field('enabled', '启用', 'checkbox', { default: true })
+];
+const config = {
+  overview: {
+    title: '工作台',
+    icon: '▦',
+    description: '查看官网内容和发布情况。'
+  },
+  articles: {
+    title: '新闻文章',
+    singular: '文章',
+    icon: '≡',
+    description: '编辑文章、组织分类并设置发布日期或推荐标记。',
+    statuses: ['draft', 'published', 'offline'],
+    columns: ['文章', '分类', '状态', '发布日期', '操作'],
+    fields: [
+      field('title', '文章标题', 'text', { required: true, max: 200, wide: true }),
+      field('slug', 'URL 标识', 'text', { ...slug, max: 96 }),
+      field('categoryId', '分类', 'category', { required: true }),
+      field('summary', '摘要', 'textarea', { max: 500, wide: true }),
+      field('content', '正文', 'rich', { max: 100000, rows: 8, wide: true }),
+      field('coverImage', '封面图片', 'image', { wide: true }),
+      field('coverAlt', '封面替代文字', 'text', { max: 200 }),
+      field('tags', '标签', 'tags', { hint: '多个标签用逗号分隔，每个最多 32 字，最多 15 个。' }),
+      field('status', '状态', 'select', {
+        options: ['draft', 'published', 'offline'],
+        default: 'draft'
+      }),
+      field('publishedAt', '发布日期', 'date', {
+        hint: '设置将来日期可定时发布，留空时发布当天生效。'
+      }),
+      field('isFeatured', '设为新闻页精选', 'checkbox'),
+      field('isRecommended', '推荐到首页', 'checkbox'),
+      field('isPinned', '在新闻列表置顶', 'checkbox')
+    ]
+  },
+  categories: {
+    title: '新闻分类',
+    singular: '分类',
+    icon: '⊞',
+    description: '管理新闻页分类及展示顺序。',
+    columns: ['分类', '排序', '操作'],
+    fields: [
+      field('name', '分类名称', 'text', { required: true, max: 80 }),
+      field('id', '分类标识', 'text', { ...slug, max: 64, immutable: true }),
+      field('sortOrder', '排序', 'number', { default: 0, hint: '数字越小越靠前。' })
+    ]
+  },
+  jobs: {
+    title: '招聘职位',
+    singular: '职位',
+    icon: '◇',
+    description: '维护职位信息、招聘状态和投递方式。',
+    statuses: ['draft', 'open', 'closed'],
+    columns: ['职位', '地点', '状态', '发布日期', '操作'],
+    fields: [
+      field('title', '职位名称', 'text', { required: true, max: 200, wide: true }),
+      field('departmentName', '部门', 'text', { max: 100 }),
+      field('location', '工作地点', 'text', { max: 100 }),
+      field('salary', '薪资范围', 'text', { max: 100 }),
+      field('employmentType', '工作性质', 'text', { max: 100 }),
+      field('education', '学历要求', 'text', { max: 100 }),
+      field('experience', '工作经验', 'text', { max: 100 }),
+      field('responsibilities', '岗位职责', 'rich', { max: 30000, wide: true }),
+      field('requirements', '任职要求', 'rich', { max: 30000, wide: true }),
+      field('bonus', '加分项', 'rich', { max: 30000, wide: true }),
+      field('benefits', '福利待遇', 'rich', { max: 30000, wide: true }),
+      field('coverImage', '职位图片', 'image', { wide: true }),
+      field('recruitmentEmail', '简历投递邮箱', 'email', {
+        max: 254,
+        hint: '留空时使用站点中的招聘邮箱。'
+      }),
+      field('sortOrder', '排序', 'number', { default: 0 }),
+      field('status', '招聘状态', 'select', {
+        options: ['draft', 'open', 'closed'],
+        default: 'draft'
+      }),
+      field('publishedAt', '发布日期', 'date')
+    ]
+  },
+  site: {
+    title: '站点配置',
+    singular: '配置',
+    icon: '⚙',
+    description: '维护首页主视觉、导航、各页图片和已有内容位置。',
+    columns: ['配置项', '类型', '当前图片', '状态', '排序', '操作'],
+    fields: SITE_FIELDS
+  },
+  media: {
+    title: '媒体库',
+    singular: '图片',
+    icon: '▧',
+    description: '上传图片供页面、新闻和职位使用，并查看或删除素材。'
+  },
+  inquiries: {
+    title: '合作意向',
+    singular: '合作意向',
+    icon: '◫',
+    description: '查看访客提交的合作信息，记录处理状态。',
+    statuses: ['new', 'read', 'handled'],
+    columns: ['联系人', '合作意向', '地区', '状态', '提交时间', '操作'],
+    fields: [
+      field('status', '处理状态', 'select', { options: ['new', 'read', 'handled'], default: 'new' })
+    ]
+  }
+};
+
+const pages = new Map();
+let route = 'overview';
+let user;
+let listRequest = 0;
+let toastTimer;
+let editorState;
+let pickerState;
+
+function node(tag, attributes = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value === false || value == null) continue;
+    el.setAttribute(key, value === true ? '' : String(value));
+  }
+  el.append(...children.filter((child) => child != null));
+  return el;
+}
+
+function button(label, action, style = 'subtle') {
+  const el = node('button', { type: 'button', class: 'button ' + style }, label);
+  el.addEventListener('click', action);
+  return el;
+}
+
+function feedback(id, message = '') {
+  const el = byId(id);
+  el.hidden = !message;
+  el.textContent = message;
+}
+
+function toast(message, isError = false) {
+  const el = byId('toast');
+  clearTimeout(toastTimer);
+  el.classList.toggle('error', isError);
+  el.textContent = message;
+  el.hidden = false;
+  toastTimer = setTimeout(() => {
+    el.hidden = true;
+  }, 5000);
+}
+
+async function request(path, { method = 'GET', body } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (method !== 'GET' && user?.csrfToken) headers['X-CSRF-Token'] = user.csrfToken;
+  if (body != null && !(body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(body);
+  }
+  let response;
+  try {
+    response = await fetch('/api/admin' + path, { method, headers, body, cache: 'no-store' });
+  } catch {
+    throw new Error('无法连接管理服务，请检查网络后重试。');
+  }
+  if (response.status === 204) return;
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401 && user) revealLogin('登录已过期，请重新登录。');
+    const error = new Error(result?.message || '操作失败，请稍后重试。');
+    error.status = response.status;
+    throw error;
+  }
+  if (result === null) throw new Error('服务未返回有效数据。');
+  return result;
+}
+
+function hideDialogs() {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+}
+
+function revealLogin(message = '') {
+  user = null;
+  listRequest++;
+  hideDialogs();
+  byId('boot-status').hidden = true;
+  byId('shell').hidden = true;
+  byId('sign-in').hidden = false;
+  byId('login-password').value = '';
+  feedback('login-error', message);
+  byId('login-username').focus();
+}
+
+function revealWorkspace(account) {
+  user = account;
+  byId('boot-status').hidden = true;
+  byId('sign-in').hidden = true;
+  byId('shell').hidden = false;
+  byId('account-name').textContent = user.username;
+  byId('account-avatar').textContent = String(user.username).slice(0, 1).toUpperCase();
+  renderRoute();
+}
+
+const pageState = (key) => {
+  if (!pages.has(key))
+    pages.set(key, { page: 1, pageSize: 12, q: '', status: '', kind: '', categoryId: '' });
+  return pages.get(key);
+};
+
+function queryOf(state) {
+  return new URLSearchParams(Object.entries(state).filter(([, value]) => value !== '')).toString();
+}
+
+function selectOptions(options, chosen) {
+  const entries = Array.isArray(options)
+    ? options.map((key) => [key, STATUS[key] || key])
+    : Object.entries(options);
+  return entries.map(([value, label]) =>
+    node('option', { value, selected: String(chosen) === value }, label)
+  );
+}
+
+function renderNavigation() {
+  const links = Object.entries(config).map(([key, entry]) =>
+    node(
+      'a',
+      { href: '#' + key, class: 'nav-link', 'aria-current': key === route ? 'page' : null },
+      node('span', { class: 'nav-icon', 'aria-hidden': 'true' }, entry.icon),
+      entry.title
+    )
+  );
+  byId('navigation').replaceChildren(...links);
+}
+
+function statePanel(message, retry) {
+  return node(
+    'div',
+    { class: 'state', role: 'status' },
+    node('p', {}, message),
+    retry ? button('重试', retry) : null
+  );
+}
+
+function display(value) {
+  return value === '' || value == null ? '—' : String(value);
+}
+
+function imageUrl(value) {
+  if (typeof value !== 'string' || value.includes('\\') || /[\u0000-\u001f\u007f]/.test(value))
+    return '';
+  try {
+    const url = new URL(value, location.origin);
+    const allowed = url.pathname.startsWith('/uploads/') || url.pathname.startsWith('/assets/');
+    return url.origin === location.origin && allowed ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function thumbnail(url, alt = '', className = 'cell-image') {
+  const src = imageUrl(url);
+  return src ? node('img', { src, alt, class: className, loading: 'lazy' }) : null;
+}
+
+function formatTimestamp(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    dateStyle: 'short',
+    timeStyle: 'short',
+    hourCycle: 'h23'
+  }).format(date);
+}
+
+function badge(status) {
+  return node('span', { class: 'badge ' + status }, STATUS[status] || status);
+}
+
+function cellTitle(title, detail) {
+  return node(
+    'span',
+    { class: 'cell-title' },
+    display(title),
+    detail ? node('small', { class: 'cell-detail' }, detail) : null
+  );
+}
+
+async function showOverview() {
+  const body = byId('workspace-body');
+  const current = ++listRequest;
+  body.replaceChildren(statePanel('正在加载概览…'));
+  try {
+    const values = await request('/overview');
+    if (!user || current !== listRequest) return;
+    const metrics = [
+      ['articles', '新闻文章', '已发布 ' + (values.publishedArticles ?? 0) + ' 篇'],
+      ['jobs', '招聘职位', '招聘中 ' + (values.openJobs ?? 0) + ' 个'],
+      ['inquiries', '合作意向', ''],
+      ['site', '站点配置', ''],
+      ['media', '媒体素材', ''],
+      ['categories', '新闻分类', '']
+    ];
+    const hero = node(
+      'section',
+      { class: 'dashboard-hero' },
+      node('h2', {}, '维护鸣添科技官网'),
+      node(
+        'div',
+        { class: 'dashboard-actions' },
+        button('新建文章', () => openEditor('articles'), 'primary'),
+        node('a', { class: 'button', href: '/', target: '_blank', rel: 'noopener' }, '查看官网 ↗')
+      )
+    );
+    const tiles = node(
+      'section',
+      { class: 'metrics', 'aria-label': '内容统计' },
+      ...metrics.map(([key, label, detail]) =>
+        node(
+          'a',
+          { class: 'metric', href: '#' + key },
+          node(
+            'span',
+            { class: 'metric-label' },
+            label,
+            node('span', { 'aria-hidden': 'true' }, '↗')
+          ),
+          node('strong', {}, String(values[key] ?? 0)),
+          detail ? node('small', {}, detail) : null
+        )
+      )
+    );
+    body.replaceChildren(hero, tiles);
+  } catch (error) {
+    if (user && current === listRequest)
+      body.replaceChildren(statePanel(error.message, showOverview));
+  }
+}
+
+function makePager(page, go) {
+  const total = Number(page.total) || 0;
+  const pageSize = Number(page.pageSize) || 1;
+  const current = Number(page.page) || 1;
+  const last = Math.max(1, Math.ceil(total / pageSize));
+  const previous = button('上一页', () => go(current - 1));
+  const next = button('下一页', () => go(current + 1));
+  previous.disabled = current <= 1;
+  next.disabled = current >= last;
+  return node(
+    'div',
+    { class: 'pager', 'aria-label': '分页' },
+    node('p', {}, '共 ' + total + ' 条'),
+    previous,
+    node('span', {}, '第 ' + current + ' / ' + last + ' 页'),
+    next
+  );
+}
+
+async function loadCategories() {
+  const items = [];
+  let page = 1;
+  let result;
+  do {
+    result = await request('/categories?pageSize=100&page=' + page);
+    items.push(...result.items);
+    page++;
+  } while (items.length < result.total && result.items.length);
+  return Object.fromEntries(items.map(({ id, name }) => [id, name]));
+}
+
+function filterControl(label, name, choices, current) {
+  return node(
+    'select',
+    { name, 'aria-label': label },
+    ...selectOptions({ '': label, ...choices }, current)
+  );
+}
+
+async function renderList(key) {
+  const module = config[key];
+  const state = pageState(key);
+  const serial = ++listRequest;
+  const filter = node(
+    'form',
+    { class: 'list-controls', role: 'search' },
+    node('label', { class: 'search-label', for: 'list-query' }, '搜索'),
+    node('input', {
+      id: 'list-query',
+      name: 'q',
+      type: 'search',
+      value: state.q,
+      maxlength: 160,
+      placeholder: '输入关键词'
+    })
+  );
+  if (module.statuses) {
+    filter.append(
+      filterControl(
+        '全部状态',
+        'status',
+        Object.fromEntries(module.statuses.map((status) => [status, STATUS[status]])),
+        state.status
+      )
+    );
+  }
+  if (key === 'site') filter.append(filterControl('全部类型', 'kind', SITE_KIND, state.kind));
+  const search = node('button', { type: 'submit', class: 'button subtle' }, '查询');
+  filter.append(
+    search,
+    button(
+      '重置',
+      () => {
+        pages.delete(key);
+        renderList(key);
+      },
+      'tiny'
+    )
+  );
+  function updateQuery() {
+    const values = new FormData(filter);
+    for (const key of ['q', 'status', 'kind', 'categoryId'])
+      state[key] = String(values.get(key) || '').trim();
+    state.page = 1;
+    loadRows();
+  }
+  filter.addEventListener('submit', (event) => {
+    event.preventDefault();
+    updateQuery();
+  });
+  filter.addEventListener('change', (event) => {
+    if (event.target.tagName === 'SELECT') updateQuery();
+  });
+  const results = node('div', { 'aria-live': 'polite' });
+  byId('workspace-body').replaceChildren(node('section', { class: 'list-panel' }, filter, results));
+  let revision = 0;
+  async function loadRows() {
+    const version = ++revision;
+    results.replaceChildren(statePanel('正在加载…'));
+    try {
+      const response = await request('/' + key + '?' + queryOf(state));
+      if (!user || serial !== listRequest || version !== revision) return;
+      if (!response.items.length && state.page > 1) {
+        state.page = Math.max(1, Math.ceil(response.total / state.pageSize));
+        await loadRows();
+        return;
+      }
+      let content;
+      if (!response.items.length) content = statePanel('没有符合条件的记录。');
+      else if (key === 'media') content = renderMedia(response.items);
+      else content = renderTable(key, response.items);
+      results.replaceChildren(
+        content,
+        makePager(response, (page) => {
+          state.page = page;
+          loadRows();
+        })
+      );
+    } catch (error) {
+      if (user && serial === listRequest && version === revision)
+        results.replaceChildren(statePanel(error.message, loadRows));
+    }
+  }
+  if (key === 'articles') {
+    loadCategories()
+      .then((choices) => {
+        if (serial === listRequest)
+          filter.insertBefore(
+            filterControl('全部分类', 'categoryId', choices, state.categoryId),
+            search
+          );
+      })
+      .catch(() => {});
+  }
+  await loadRows();
+}
+
+function renderRoute(focus = false) {
+  if (!user) return;
+  const hash = location.hash.slice(1);
+  route = Object.hasOwn(config, hash) ? hash : 'overview';
+  renderNavigation();
+  const module = config[route];
+  byId('workspace-title').textContent = module.title;
+  byId('workspace-description').textContent = module.description;
+  const actions = byId('workspace-actions');
+  actions.replaceChildren();
+  if (route !== 'overview' && route !== 'inquiries') {
+    const key = route;
+    if (key === 'media') actions.append(button('上传图片', () => openUpload(), 'primary'));
+    else if (key === 'site')
+      actions.append(
+        button('新增导航', () => openEditor(key, null, 'nav')),
+        button('新增首页 Banner', () => openEditor(key), 'primary')
+      );
+    else actions.append(button('新建' + module.singular, () => openEditor(key), 'primary'));
+  }
+  if (focus) byId('workspace-title').focus({ preventScroll: true });
+  if (route === 'overview') showOverview();
+  else renderList(route);
+}
+
+function recordTitle(row) {
+  return row.title || row.name || row.contactName || row.originalName || row.key || row.id;
+}
+
+function quickStatus(key, row) {
+  if (key === 'articles')
+    return row.status === 'published' ? ['下架', 'offline'] : ['发布', 'published'];
+  if (key === 'jobs') return row.status === 'open' ? ['结束', 'closed'] : ['开放', 'open'];
+  if (key === 'site') return row.enabled ? ['停用', false] : ['启用', true];
+  return null;
+}
+
+function rowActions(key, row) {
+  const result = node(
+    'div',
+    { class: 'table-actions' },
+    button(key === 'inquiries' ? '查看' : '编辑', () => openEditor(key, row), 'tiny')
+  );
+  const status = quickStatus(key, row);
+  if (status) {
+    const [label, value] = status;
+    const control = button(
+      label,
+      async () => {
+        control.disabled = true;
+        try {
+          const payload = recordPayload(key, row);
+          payload[key === 'site' ? 'enabled' : 'status'] = value;
+          await request('/' + key + '/' + encodeURIComponent(row.id), {
+            method: 'PUT',
+            body: payload
+          });
+          toast(label + '成功。');
+          if (route === key) renderList(key);
+        } catch (error) {
+          toast(error.message, true);
+          control.disabled = false;
+        }
+      },
+      'tiny'
+    );
+    result.append(control);
+  }
+  const removableSiteEntry =
+    (row.kind === 'banner' && row.key !== 'home-hero') ||
+    (row.kind === 'nav' && !ORIGINAL_NAV.has(row.key));
+  if (key !== 'site' || removableSiteEntry) {
+    result.append(button('删除', () => deleteRecord(key, row), 'tiny destructive'));
+  }
+  return result;
+}
+
+function rowCells(key, row) {
+  switch (key) {
+    case 'articles':
+      return [
+        cellTitle(row.title, row.slug),
+        display(row.categoryName || row.categoryId),
+        badge(row.status),
+        display(row.publishedAt),
+        [row.isFeatured && '精选', row.isPinned && '置顶', row.isRecommended && '首页']
+          .filter(Boolean)
+          .join(' · ') || '—'
+      ];
+    case 'categories':
+      return [cellTitle(row.name, row.id), String(row.sortOrder ?? 0)];
+    case 'jobs':
+      return [
+        cellTitle(row.title, row.departmentName),
+        display(row.location),
+        badge(row.status),
+        display(row.publishedAt)
+      ];
+    case 'site':
+      return [
+        cellTitle(row.title || row.key, row.key === row.title ? '' : row.key),
+        display(SITE_KIND[row.kind]),
+        thumbnail(row.imageUrl) || '—',
+        badge(row.enabled ? 'enabled' : 'disabled'),
+        String(row.sortOrder ?? 0)
+      ];
+    case 'inquiries':
+      return [
+        cellTitle(row.contactName, row.companyName),
+        display(INTENT[row.cooperationIntent]),
+        display([row.province, row.city, row.district].filter(Boolean).join(' ')),
+        badge(row.status),
+        formatTimestamp(row.createdAt)
+      ];
+  }
+  return [];
+}
+
+function renderTable(key, items) {
+  const columns = [...config[key].columns];
+  if (key === 'articles') columns.splice(columns.length - 1, 0, '展示');
+  const table = node(
+    'table',
+    {},
+    node(
+      'thead',
+      {},
+      node('tr', {}, ...columns.map((column) => node('th', { scope: 'col' }, column)))
+    ),
+    node(
+      'tbody',
+      {},
+      ...items.map((item) =>
+        node(
+          'tr',
+          {},
+          ...[...rowCells(key, item), rowActions(key, item)].map((cell) => node('td', {}, cell))
+        )
+      )
+    )
+  );
+  return node(
+    'div',
+    { class: 'table-wrap', tabindex: 0, role: 'region', 'aria-label': config[key].title + '表格' },
+    table
+  );
+}
+
+function bytes(value) {
+  const size = Number(value);
+  if (!Number.isFinite(size)) return '';
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function renderMedia(items, onSelect) {
+  return node(
+    'div',
+    { class: 'media-grid' },
+    ...items.map((item) => {
+      const preview = thumbnail(item.url, '', 'media-thumb');
+      const name = node('strong', {}, display(item.originalName));
+      const details = node(
+        'div',
+        { class: 'media-description' },
+        name,
+        node('small', {}, bytes(item.size) || display(item.contentType))
+      );
+      if (onSelect) {
+        const choice = node(
+          'button',
+          { type: 'button', class: 'media-choice', disabled: !preview },
+          preview,
+          details
+        );
+        choice.addEventListener('click', () => onSelect(item));
+        return node('article', { class: 'media-card' }, choice);
+      }
+      const url = imageUrl(item.url);
+      details.append(
+        node(
+          'div',
+          { class: 'table-actions' },
+          url
+            ? node(
+                'a',
+                { class: 'button tiny', href: url, target: '_blank', rel: 'noopener' },
+                '查看'
+              )
+            : null,
+          button('删除', () => deleteRecord('media', item), 'tiny destructive')
+        )
+      );
+      return node('article', { class: 'media-card' }, preview, details);
+    })
+  );
+}
+
+async function deleteRecord(key, row) {
+  const dialog = byId('confirm');
+  dialog.returnValue = '';
+  byId('confirm-text').textContent = '删除「' + recordTitle(row) + '」后无法恢复。';
+  const decision = new Promise((resolve) =>
+    dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true })
+  );
+  dialog.showModal();
+  if ((await decision) !== 'delete') return;
+  try {
+    await request('/' + key + '/' + encodeURIComponent(row.id), { method: 'DELETE' });
+    toast('已删除。');
+    if (route === key) renderList(key);
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+function recordPayload(key, row) {
+  return Object.fromEntries(
+    config[key].fields.flatMap(({ name }) => (Object.hasOwn(row, name) ? [[name, row[name]]] : []))
+  );
+}
+
+function siteEditorFields(row, newKind) {
+  const kind = row?.kind || newKind;
+  const key = row?.key || '';
+  const allowed = {
+    banner: ['title', 'subtitle', 'text', 'imageUrl', 'href', 'sortOrder', 'enabled'],
+    nav: ['title', 'href', 'sortOrder', 'enabled'],
+    image: ['title', 'imageUrl', 'imageAlt', 'enabled'],
+    text: ['title', 'text', 'enabled'],
+    contact: ['title', 'subtitle', 'text', 'imageUrl', 'imageAlt', 'href', 'enabled'],
+    section: ['title', 'enabled']
+  };
+  const names = ['kind', 'key', ...allowed[kind]];
+  const contactValueLabels = {
+    'recruitment-email': '招聘邮箱',
+    'recruitment-notice': '招聘提示',
+    'inquiry-privacy': '数据使用说明'
+  };
+  if (Object.hasOwn(contactValueLabels, key)) {
+    return SITE_FIELDS.filter(({ name }) => ['kind', 'key', 'text', 'enabled'].includes(name)).map(
+      (input) => {
+        if (input.name === 'text') {
+          return {
+            ...input,
+            label: contactValueLabels[key],
+            type: key === 'recruitment-email' ? 'email' : 'textarea',
+            max: key === 'recruitment-email' ? 254 : input.max
+          };
+        }
+        return { ...input, immutable: input.name === 'key' || input.name === 'kind' };
+      }
+    );
+  }
+  return SITE_FIELDS.filter(({ name }) => names.includes(name)).map((input) => {
+    if (input.name === 'key' || input.name === 'kind') {
+      return { ...input, immutable: true, default: input.name === 'kind' ? kind : '' };
+    }
+    if (input.name === 'title') {
+      if (kind === 'banner') return { ...input, label: '主标题', required: true };
+      if (kind === 'nav') return { ...input, label: '栏目名称', required: true };
+      if (kind === 'image' || kind === 'section') return { ...input, label: '管理名称' };
+    }
+    if (kind === 'banner' && input.name === 'subtitle') return { ...input, label: '按钮文字' };
+    if (kind === 'banner' && input.name === 'text') return { ...input, label: '主视觉说明' };
+    if (kind === 'banner' && input.name === 'imageUrl') return { ...input, label: '主视觉背景' };
+    if (kind === 'nav' && input.name === 'href' && !row) return { ...input, required: true };
+    return input;
+  });
+}
+
+function inquiryDetails(row) {
+  const details = [
+    ['联系人', row.contactName],
+    ['联系电话', row.contactPhone],
+    ['企业或养殖场', row.companyName],
+    ['地区', [row.province, row.city, row.district].filter(Boolean).join(' ')],
+    ['合作意向', INTENT[row.cooperationIntent]],
+    ['提交时间', formatTimestamp(row.createdAt)],
+    ['同意隐私说明', row.privacyAgree ? '是' : '否'],
+    ['需求描述', row.inquiryMessage]
+  ];
+  return node(
+    'dl',
+    { class: 'detail-grid full' },
+    ...details.map(([label, value]) =>
+      node(
+        'div',
+        { class: label === '需求描述' ? 'full' : '' },
+        node('dt', {}, label),
+        node('dd', {}, display(value))
+      )
+    )
+  );
+}
+
+function makeRichInput(input) {
+  const edit = [
+    ['段落', '<p>', '</p>'],
+    ['小标题', '<h3>', '</h3>'],
+    ['加粗', '<strong>', '</strong>'],
+    ['列表项', '<ul>\n<li>', '</li>\n</ul>']
+  ];
+  return node(
+    'div',
+    { class: 'rich-toolbar', 'aria-label': '富文本工具' },
+    ...edit.map(([label, start, end]) =>
+      button(label, () => {
+        const from = input.selectionStart;
+        const to = input.selectionEnd;
+        const selected = input.value.slice(from, to);
+        input.setRangeText(start + selected + end, from, to, 'end');
+        const caret = from + start.length + selected.length;
+        input.setSelectionRange(caret, caret);
+        input.focus();
+      })
+    )
+  );
+}
+
+function editorInput(spec, row) {
+  const { name, label, type } = spec;
+  const id = 'edit-' + name;
+  const value = row?.[name] ?? spec.default ?? '';
+  const wrap = node('div', {
+    class: 'field' + (spec.wide ? ' full' : '') + (type === 'checkbox' ? ' check' : '')
+  });
+  const required = Boolean(spec.required);
+  const lock = Boolean(spec.immutable && (row || name === 'kind'));
+  const labelNode = node(
+    'label',
+    { for: id },
+    label,
+    required ? node('span', { class: 'required', 'aria-hidden': 'true' }, '*') : null
+  );
+  const props = { id, name, required, 'aria-describedby': spec.hint ? id + '-hint' : null };
+  let control;
+  if (type === 'checkbox') {
+    control = node('input', { ...props, type: 'checkbox', checked: Boolean(value) });
+    wrap.append(control, labelNode);
+  } else {
+    wrap.append(labelNode);
+    if (type === 'select')
+      control = node('select', { ...props, disabled: lock }, ...selectOptions(spec.options, value));
+    else if (type === 'textarea' || type === 'rich') {
+      control = node(
+        'textarea',
+        {
+          ...props,
+          class: type === 'rich' ? 'rich-source' : null,
+          rows: spec.rows || 4,
+          maxlength: spec.max
+        },
+        String(value)
+      );
+      if (type === 'rich') {
+        wrap.append(
+          node(
+            'small',
+            { id: id + '-writing' },
+            '用工具插入常用格式，或输入 HTML。保存时会过滤脚本和不支持的标签。'
+          ),
+          makeRichInput(control)
+        );
+        control.setAttribute('aria-describedby', id + '-writing');
+      }
+    } else if (type === 'image') {
+      return { wrap: makeImageField(wrap, spec, props, value), read: () => byId(id).value.trim() };
+    } else {
+      const inputType = type === 'tags' ? 'text' : type;
+      const inputValue = type === 'tags' && Array.isArray(value) ? value.join(', ') : value;
+      control = node('input', {
+        ...props,
+        type: inputType,
+        value: inputValue,
+        maxlength: spec.max,
+        pattern: spec.pattern,
+        readonly: lock,
+        step: type === 'number' ? 1 : null
+      });
+    }
+    wrap.append(control);
+  }
+  if (spec.hint) wrap.append(node('small', { id: id + '-hint' }, spec.hint));
+  function read() {
+    if (type === 'checkbox') return control.checked;
+    if (type === 'number') return Number(control.value);
+    if (type === 'tags')
+      return control.value
+        .split(/[,，]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean);
+    return control.value.trim();
+  }
+  return { wrap, read };
+}
+
+async function openEditor(key, row = null, newSiteKind = 'banner') {
+  if (byId('editor').open) return;
+  const module = config[key];
+  const fields = key === 'site' ? siteEditorFields(row, newSiteKind) : module.fields;
+  const editor = byId('editor-fields');
+  const current = { key, row, read: {} };
+  editorState = current;
+  const title = row
+    ? key === 'inquiries'
+      ? '合作意向详情'
+      : '编辑' + module.singular
+    : key === 'site'
+      ? newSiteKind === 'nav'
+        ? '新增导航'
+        : '新增首页 Banner'
+      : '新建' + module.singular;
+  byId('editor-title').textContent = title;
+  byId('editor-submit').disabled = true;
+  feedback('editor-error');
+  editor.replaceChildren(statePanel('正在准备表单…'));
+  byId('editor').showModal();
+  try {
+    const categories = key === 'articles' ? await loadCategories() : null;
+    if (editorState !== current || !byId('editor').open) return;
+    if (categories && !Object.keys(categories).length) {
+      throw new Error('请先在新闻分类中新建分类，再编辑文章。');
+    }
+    const inputs = fields.map((spec) => {
+      if (spec.name === 'categoryId') {
+        spec = { ...spec, type: 'select', options: categories };
+      }
+      const { wrap, read } = editorInput(spec, row);
+      current.read[spec.name] = read;
+      return wrap;
+    });
+    editor.replaceChildren(...(key === 'inquiries' ? [inquiryDetails(row)] : []), ...inputs);
+    byId('editor-submit').disabled = false;
+    editor.querySelector('input:not([readonly]), select:not([disabled]), textarea')?.focus();
+  } catch (error) {
+    if (editorState === current) {
+      editor.replaceChildren();
+      feedback('editor-error', error.message);
+    }
+  }
+}
+
+function fileControl(options = {}) {
+  return node('input', { type: 'file', accept: imageAccept, ...options });
+}
+
+async function uploadFile(file) {
+  if (!file) throw new Error('请选择图片文件。');
+  if (
+    !/\.(jpg|jpeg|png|gif|webp)$/i.test(file.name) ||
+    (file.type && !imageAccept.split(',').includes(file.type))
+  ) {
+    throw new Error('请选择 JPEG、PNG、GIF 或 WebP 图片。');
+  }
+  if (file.size > 5 * 1024 * 1024) throw new Error('图片文件最多 5 MB。');
+  const form = new FormData();
+  form.append('file', file);
+  return request('/media', { method: 'POST', body: form });
+}
+
+function makeImageField(wrap, spec, props, value) {
+  const control = node('input', { ...props, type: 'text', value, placeholder: '未选择图片' });
+  const preview = node('img', { class: 'image-preview', alt: spec.label + '预览', hidden: true });
+  const placeholder = node('p', { class: 'state image-preview' }, '未选择');
+  function updatePreview() {
+    const src = imageUrl(control.value);
+    preview.hidden = !src;
+    placeholder.hidden = Boolean(src);
+    if (src) preview.src = src;
+    else preview.removeAttribute('src');
+  }
+  preview.addEventListener('error', () => {
+    preview.hidden = true;
+    placeholder.textContent = '图片无法显示';
+    placeholder.hidden = false;
+  });
+  function select(url) {
+    control.value = url;
+    updatePreview();
+  }
+  control.addEventListener('input', () => {
+    placeholder.textContent = '未选择';
+    updatePreview();
+  });
+  const upload = fileControl({ hidden: true });
+  const uploadAction = button('上传图片', () => upload.click());
+  const lookup = button('从媒体库选择', () => openPicker((item) => select(item.url)));
+  const reset = button('清除替换', () => select(''), 'tiny');
+  upload.addEventListener('change', async () => {
+    if (!upload.files[0]) return;
+    uploadAction.disabled = true;
+    byId('editor-submit').disabled = true;
+    feedback('editor-error');
+    try {
+      const item = await uploadFile(upload.files[0]);
+      if (control.isConnected) {
+        select(item.url);
+        toast('图片已上传。保存表单后生效。');
+      }
+    } catch (error) {
+      if (control.isConnected) feedback('editor-error', error.message);
+    } finally {
+      upload.value = '';
+      uploadAction.disabled = false;
+      if (control.isConnected && byId('editor').open) byId('editor-submit').disabled = false;
+    }
+  });
+  const tools = node(
+    'div',
+    { class: 'image-tools' },
+    control,
+    node('div', { class: 'media-tools' }, uploadAction, lookup, reset, upload),
+    node(
+      'small',
+      {},
+      '支持 JPEG、PNG、GIF、WebP，最多 5 MB、1600 万像素。清除静态图替换后恢复原图。'
+    )
+  );
+  wrap.append(node('div', { class: 'image-field' }, node('div', {}, preview, placeholder), tools));
+  updatePreview();
+  return wrap;
+}
+
+function openPicker(onSelect) {
+  pickerState = { page: 1, pageSize: 12, q: '', onSelect, revision: 0 };
+  byId('picker-query').value = '';
+  byId('media-picker').showModal();
+  pickerRows();
+}
+
+async function pickerRows() {
+  const state = pickerState;
+  const revision = ++state.revision;
+  const results = byId('picker-results');
+  results.replaceChildren(statePanel('正在加载媒体库…'));
+  try {
+    const query = { page: state.page, pageSize: state.pageSize, q: state.q };
+    const data = await request('/media?' + queryOf(query));
+    if (pickerState !== state || revision !== state.revision || !byId('media-picker').open) return;
+    const media = data.items.length
+      ? renderMedia(data.items, (item) => {
+          state.onSelect(item);
+          byId('media-picker').close();
+        })
+      : statePanel('没有符合条件的图片。可以返回表单上传。');
+    results.replaceChildren(
+      media,
+      makePager(data, (page) => {
+        state.page = page;
+        pickerRows();
+      })
+    );
+  } catch (error) {
+    if (pickerState === state && revision === state.revision)
+      results.replaceChildren(statePanel(error.message, pickerRows));
+  }
+}
+
+function openUpload() {
+  const upload = fileControl({ id: 'standalone-file', required: true });
+  const preview = node('img', { alt: '待上传图片预览', class: 'image-preview', hidden: true });
+  const state = { key: 'media', upload, previewUrl: '' };
+  editorState = state;
+  byId('editor-title').textContent = '上传图片';
+  byId('editor-submit').disabled = false;
+  feedback('editor-error');
+  byId('editor-fields').replaceChildren(
+    node(
+      'div',
+      { class: 'field full' },
+      node('label', { for: 'standalone-file' }, '图片文件'),
+      upload,
+      preview,
+      node('small', {}, '支持 JPEG、PNG、GIF、WebP，最多 5 MB、1600 万像素。')
+    )
+  );
+  upload.addEventListener('change', () => {
+    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    state.previewUrl = '';
+    preview.hidden = true;
+    const file = upload.files[0];
+    if (file && file.size <= 5 * 1024 * 1024 && imageAccept.split(',').includes(file.type)) {
+      state.previewUrl = URL.createObjectURL(file);
+      preview.src = state.previewUrl;
+      preview.hidden = false;
+    }
+  });
+  byId('editor').showModal();
+}
+
+byId('editor-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const current = editorState;
+  if (!current) return;
+  const { key, row, read } = current;
+  const submit = byId('editor-submit');
+  submit.disabled = true;
+  feedback('editor-error');
+  try {
+    if (key === 'media') {
+      await uploadFile(current.upload.files[0]);
+    } else {
+      const body = row && key === 'site' ? recordPayload(key, row) : {};
+      for (const [name, value] of Object.entries(read)) body[name] = value();
+      const path = '/' + key + (row ? '/' + encodeURIComponent(row.id) : '');
+      await request(path, { method: row ? 'PUT' : 'POST', body });
+    }
+    if (editorState === current && byId('editor').open) byId('editor').close();
+    toast(key === 'media' ? '图片已上传。' : '已保存。');
+    if (route === key) renderList(key);
+    else if (route === 'overview') showOverview();
+  } catch (error) {
+    if (editorState === current && byId('editor').open) feedback('editor-error', error.message);
+  } finally {
+    if (editorState === current) submit.disabled = false;
+  }
+});
+
+byId('editor').addEventListener('close', () => {
+  if (!byId('editor').open) {
+    if (editorState?.previewUrl) URL.revokeObjectURL(editorState.previewUrl);
+    editorState = null;
+  }
+});
+byId('media-picker').addEventListener('close', () => {
+  if (!byId('media-picker').open) pickerState = null;
+});
+for (const element of document.querySelectorAll('[data-close]')) {
+  element.addEventListener('click', () => byId(element.dataset.close).close());
+}
+
+byId('picker-search').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!pickerState) return;
+  pickerState.q = byId('picker-query').value.trim();
+  pickerState.page = 1;
+  pickerRows();
+});
+
+byId('login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const submit = event.submitter || event.currentTarget.querySelector('button[type=submit]');
+  const values = new FormData(event.currentTarget);
+  submit.disabled = true;
+  feedback('login-error');
+  try {
+    const account = await request('/login', {
+      method: 'POST',
+      body: { username: String(values.get('username')).trim(), password: values.get('password') }
+    });
+    byId('login-password').value = '';
+    revealWorkspace(account);
+    byId('workspace-title').focus();
+  } catch (error) {
+    feedback('login-error', error.message);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+byId('logout').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await request('/logout', { method: 'POST' });
+    pages.clear();
+    revealLogin();
+  } catch (error) {
+    if (user) toast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  if (Object.hasOwn(config, location.hash.slice(1))) renderRoute(true);
+});
+
+request('/session')
+  .then(revealWorkspace)
+  .catch((error) => revealLogin(error.status === 401 ? '' : error.message));

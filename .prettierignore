@@ -2,3 +2,6 @@ node_modules
 package-lock.json
 dist/assets/generated/china-provinces.js
 .openai
+.cache
+target
+data

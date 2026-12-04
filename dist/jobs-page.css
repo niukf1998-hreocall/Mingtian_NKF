@@ -264,3 +264,24 @@
     align-items: flex-start;
   }
 }
+
+.join-page .jb-pager:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+  color: var(--muted);
+}
+.join-page .jb-pager button {
+  padding: 8px 14px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--action);
+  cursor: pointer;
+}
+.join-page .jb-pager button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

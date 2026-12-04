@@ -36,7 +36,7 @@
 
   function safeUrl(value, image) {
     const href = String(value || "").trim();
-    if (image) return /^(https?:\/\/|assets\/)[^\s"'<>]+$/i.test(href) ? href : "";
+    if (image) return window.MingtianPortal.imageUrl(href);
     if (/^https?:\/\/[^\s"'<>]+$/i.test(href) || /^mailto:[^\s"'<>]+$/i.test(href)) return href;
     if (/^(assets\/|[a-z0-9._/-]+\.html)(?:[?#][^\s"'<>]*)?$/i.test(href)) return href;
     return "";
@@ -87,7 +87,7 @@
   function setMeta(article) {
     const title = article.shareTitle || article.title;
     const description = article.shareSummary || article.summary;
-    const image = article.shareImage || article.coverImage;
+    const image = window.MingtianPortal.imageUrl(article.shareImage || article.coverImage);
     document.title = title + " | 鸣添科技";
     setNamedMeta("description", description);
     setNamedMeta("og:title", title, "property");
@@ -106,10 +106,11 @@
   }
 
   function cover(article) {
-    if (!article.coverImage) {
+    const src = window.MingtianPortal.imageUrl(article.coverImage);
+    if (!src) {
       return `<span class="nw-placeholder"><img src="assets/mascot/mingming-front.png" alt="鸣添新闻封面占位"></span>`;
     }
-    return `<img src="${escapeHtml(article.coverImage)}" alt="${escapeHtml(article.coverAlt || article.title)}">`;
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(article.coverAlt || article.title)}">`;
   }
 
   function renderUnavailable(message) {

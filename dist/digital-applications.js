@@ -71,5 +71,19 @@ const mingtianDigitalMedia = {
     frame.classList.toggle('is-cover', config.fit === 'cover');
     frame.hidden = false;
     image.src = src;
+
+    window.MingtianPortal.site.then((rows) => {
+      const row = rows.find((item) => item.kind === 'image' && item.key === 'home-app-' + panel.dataset.scenePanel);
+      const replacement = row?.enabled && window.MingtianPortal.imageUrl(row.imageUrl);
+      if (!replacement) return;
+      const preload = new Image();
+      preload.onload = () => {
+        image.src = replacement;
+        image.alt = row.imageAlt || image.alt;
+        frame.hidden = false;
+        panel.classList.remove('da-panel--text');
+      };
+      preload.src = replacement;
+    });
   });
 })();
