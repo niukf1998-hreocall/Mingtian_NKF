@@ -31,6 +31,65 @@ const ORIGINAL_NAV = new Set([
   'join',
   'contact'
 ]);
+const SITE_PAGES = {
+  home: '首页',
+  solutions: '产品与解决方案',
+  ecosystem: '产业生态',
+  about: '企业简介',
+  news: '公司动态',
+  join: '加入我们',
+  contact: '联系我们',
+  shared: '全站导航与下载',
+  archive: '模板隐藏区'
+};
+const ARCHIVED_IMAGE = /^(home-(ai-panel|warehouse-panel|eco-.+|story-photo))$/;
+const TEXT_ONLY = new Set(['home-services-copy', 'about-platform-copy', 'about-industry-copy']);
+
+
+function sitePage(row) {
+  if (row.kind === 'nav' || row.key.startsWith('app-')) return 'shared';
+  if (row.kind === 'image' && ARCHIVED_IMAGE.test(row.key)) return 'archive';
+  if (row.kind === 'banner' || row.kind === 'section') return 'home';
+  if (row.kind === 'contact') return row.key.startsWith('recruitment-') ? 'join' : 'contact';
+  const prefix = row.key.split('-')[0];
+  return Object.hasOwn(SITE_PAGES, prefix) ? prefix : 'archive';
+}
+
+function siteRoute(page) {
+  return page === 'home' || page === 'shared' ? '/' : '/' + page + '.html';
+}
+
+function previewLink(path, label) {
+  return node('a', { href: path, target: '_blank', rel: 'noopener', class: 'button tiny' }, label);
+}
+
+function previewPath(key, row) {
+  if (key === 'articles') return '/news-detail.html?' + new URLSearchParams({ slug: row.slug, cmsPreview: 'article' });
+  if (key === 'categories') return '/news.html?' + new URLSearchParams({ category: row.id, cmsPreview: 'category' }) + '#latest-news';
+  if (key === 'jobs') return '/job-detail.html?' + new URLSearchParams({ id: row.id, cmsPreview: 'job' });
+  if (key !== 'site' || sitePage(row) === 'archive') return '';
+  let path = siteRoute(sitePage(row));
+  if (row.key === 'recruitment-email') path = '/join.html#positions';
+  const [page, fragment] = path.split('#');
+  return page + '?cmsPreview=' + encodeURIComponent(row.kind + ':' + row.key) + (fragment ? '#' + fragment : '');
+}
+
+function signalChange(module) {
+  try {
+    const signal = module === 'site' ? 'mingtian:site-changed' : 'mingtian:content-changed';
+    localStorage.setItem(signal, String(Date.now()) + Math.random());
+  } catch {
+    // The preview can still be opened directly when storage is unavailable.
+  }
+}
+
+function publicationStatus(row) {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  return ['published', 'open'].includes(row.status) && row.publishedAt > today
+    ? node('span', { class: 'badge' }, '待发布')
+    : badge(row.status);
+}
+
 const INTENT = {
   farm: '养殖场合作',
   purchase: '鸡蛋采购',
@@ -95,7 +154,7 @@ const config = {
         hint: '设置将来日期可定时发布，留空时发布当天生效。'
       }),
       field('isFeatured', '设为新闻页精选', 'checkbox'),
-      field('isRecommended', '推荐到首页', 'checkbox'),
+      field('isRecommended', '推荐到首页', 'checkbox', { hint: '需同时在「站点配置 → 首页」启用推荐动态区块。' }),
       field('isPinned', '在新闻列表置顶', 'checkbox')
     ]
   },
@@ -148,7 +207,7 @@ const config = {
     singular: '配置',
     icon: '⚙',
     description: '维护首页主视觉、导航、各页图片和已有内容位置。',
-    columns: ['配置项', '类型', '当前图片', '状态', '排序', '操作'],
+    columns: ['页面位置', '类型', '当前内容', '生效状态', '操作'],
     fields: SITE_FIELDS
   },
   media: {
@@ -264,7 +323,7 @@ function revealWorkspace(account) {
 
 const pageState = (key) => {
   if (!pages.has(key))
-    pages.set(key, { page: 1, pageSize: 12, q: '', status: '', kind: '', categoryId: '' });
+    pages.set(key, { page: 1, pageSize: 12, q: '', status: '', kind: '', categoryId: '', ...(key === 'site' ? { pageKey: 'home' } : {}) });
   return pages.get(key);
 };
 
@@ -438,7 +497,72 @@ function filterControl(label, name, choices, current) {
   );
 }
 
+async function renderSiteList() {
+  const state = pageState('site');
+  const serial = ++listRequest;
+  const panel = node('section', { class: 'list-panel' });
+  const results = node('div', { 'aria-live': 'polite' }, statePanel('正在读取站点配置…'));
+  byId('workspace-body').replaceChildren(panel);
+  try {
+    const all = [];
+    for (let page = 1; ; page++) {
+      const response = await request('/site?pageSize=100&page=' + page);
+      all.push(...response.items);
+      if (!response.items.length || all.length >= response.total) break;
+    }
+    if (route !== 'site' || serial !== listRequest) return;
+
+    const pageBar = node('nav', { class: 'site-page-tabs', 'aria-label': '官网页面' });
+    const form = node('form', { class: 'list-controls', role: 'search' });
+    const search = node('input', { type: 'search', name: 'q', value: state.q, maxlength: 160,
+      'aria-label': '搜索当前页面配置', placeholder: '搜索当前页面配置' });
+    const kind = filterControl('全部类型', 'kind', SITE_KIND, state.kind);
+    const status = filterControl('全部状态', 'status', { enabled: '已启用', disabled: '已停用' }, state.status);
+    form.append(search, kind, status, node('button', { type: 'submit', class: 'button subtle' }, '查询'));
+    const context = node('div', { class: 'site-context' });
+    panel.append(pageBar, context, form, results);
+    function draw() {
+      pageBar.replaceChildren(...Object.entries(SITE_PAGES).map(([page, label]) => {
+        const count = all.filter((row) => sitePage(row) === page).length;
+        const tab = button(label + ' ' + count, () => {
+          state.pageKey = page;
+          state.q = state.kind = state.status = '';
+          search.value = kind.value = status.value = '';
+          draw();
+          pageBar.querySelector('[aria-current="true"]')?.focus();
+        });
+        if (state.pageKey === page) tab.setAttribute('aria-current', 'true');
+        return tab;
+      }));
+      const rows = all.filter((row) => sitePage(row) === state.pageKey &&
+        (!state.kind || row.kind === state.kind) &&
+        (!state.status || row.enabled === (state.status === 'enabled')) &&
+        [row.title, row.key, row.text, row.subtitle].some((value) => value?.toLowerCase().includes(state.q.toLowerCase())));
+      context.replaceChildren(
+        node('strong', {}, SITE_PAGES[state.pageKey]),
+        node('span', {}, state.pageKey === 'archive'
+          ? '这些旧区块由官网模板隐藏，编辑后不会显示在现行页面。'
+          : '编辑对应的位置。保存后可在前台定位，也可保留预览标签页查看后续修改。'),
+        state.pageKey === 'archive' ? null : previewLink(siteRoute(state.pageKey) + '?cmsPreview=page', '预览此页 ↗')
+      );
+      results.replaceChildren(rows.length ? renderTable('site', rows) : statePanel('当前页面没有符合条件的配置。'));
+    }
+    function update() {
+      state.q = search.value.trim();
+      state.kind = kind.value;
+      state.status = status.value;
+      draw();
+    }
+    form.addEventListener('submit', (event) => { event.preventDefault(); update(); });
+    form.addEventListener('change', (event) => { if (event.target.tagName === 'SELECT') update(); });
+    draw();
+  } catch (error) {
+    if (serial === listRequest) panel.replaceChildren(statePanel(error.message, renderSiteList));
+  }
+}
+
 async function renderList(key) {
+  if (key === 'site') return renderSiteList();
   const module = config[key];
   const state = pageState(key);
   const serial = ++listRequest;
@@ -465,7 +589,6 @@ async function renderList(key) {
       )
     );
   }
-  if (key === 'site') filter.append(filterControl('全部类型', 'kind', SITE_KIND, state.kind));
   const search = node('button', { type: 'submit', class: 'button subtle' }, '查询');
   filter.append(
     search,
@@ -556,6 +679,17 @@ function renderRoute(focus = false) {
       );
     else actions.append(button('新建' + module.singular, () => openEditor(key), 'primary'));
   }
+  const publicPages = { articles: '/news.html', categories: '/news.html#latest-news', jobs: '/join.html#positions', inquiries: '/contact.html#cooperate' };
+  if (route === 'articles' || route === 'jobs') {
+    actions.prepend(button(route === 'articles' ? '编辑公司动态页' : '编辑加入我们页', () => {
+      pageState('site').pageKey = route === 'articles' ? 'news' : 'join';
+      location.hash = 'site';
+    }));
+  }
+  if (publicPages[route]) {
+    const [path, fragment] = publicPages[route].split('#');
+    actions.prepend(previewLink(path + '?cmsPreview=page' + (fragment ? '#' + fragment : ''), '查看对应前台 ↗'));
+  }
   if (focus) byId('workspace-title').focus({ preventScroll: true });
   if (route === 'overview') showOverview();
   else renderList(route);
@@ -577,7 +711,9 @@ function rowActions(key, row) {
   const result = node(
     'div',
     { class: 'table-actions' },
-    button(key === 'inquiries' ? '查看' : '编辑', () => openEditor(key, row), 'tiny')
+    button(key === 'inquiries' ? '查看' : '编辑', () => openEditor(key, row), 'tiny'),
+    previewPath(key, row) && !['draft', 'offline'].includes(row.status)
+      ? previewLink(previewPath(key, row), '前台 ↗') : null
   );
   const status = quickStatus(key, row);
   if (status) {
@@ -593,7 +729,11 @@ function rowActions(key, row) {
             method: 'PUT',
             body: payload
           });
-          toast(label + '成功。');
+          signalChange(key);
+          toast(key === 'site' && value === false && ['image', 'banner'].includes(row.kind)
+            ? row.kind === 'banner' ? '此 Banner 已退出轮播。全部停用时，首屏不显示背景图。'
+              : '已停用，官网隐藏此图片。'
+            : label + '成功。');
           if (route === key) renderList(key);
         } catch (error) {
           toast(error.message, true);
@@ -619,7 +759,7 @@ function rowCells(key, row) {
       return [
         cellTitle(row.title, row.slug),
         display(row.categoryName || row.categoryId),
-        badge(row.status),
+        publicationStatus(row),
         display(row.publishedAt),
         [row.isFeatured && '精选', row.isPinned && '置顶', row.isRecommended && '首页']
           .filter(Boolean)
@@ -631,16 +771,16 @@ function rowCells(key, row) {
       return [
         cellTitle(row.title, row.departmentName),
         display(row.location),
-        badge(row.status),
+        publicationStatus(row),
         display(row.publishedAt)
       ];
     case 'site':
       return [
-        cellTitle(row.title || row.key, row.key === row.title ? '' : row.key),
+        cellTitle(row.key === 'home-hero' ? '首页 · 首屏轮播背景' : row.title || row.key,
+          row.key === 'home-hero' ? row.title : row.key === row.title ? '' : row.key),
         display(SITE_KIND[row.kind]),
-        thumbnail(row.imageUrl) || '—',
-        badge(row.enabled ? 'enabled' : 'disabled'),
-        String(row.sortOrder ?? 0)
+        thumbnail(row.imageUrl) || display(row.text || row.href || row.subtitle || row.title),
+        sitePage(row) === 'archive' ? '模板隐藏' : badge(row.enabled ? 'enabled' : 'disabled')
       ];
     case 'inquiries':
       return [
@@ -746,6 +886,7 @@ async function deleteRecord(key, row) {
   if ((await decision) !== 'delete') return;
   try {
     await request('/' + key + '/' + encodeURIComponent(row.id), { method: 'DELETE' });
+    signalChange(key);
     toast('已删除。');
     if (route === key) renderList(key);
   } catch (error) {
@@ -764,37 +905,34 @@ function siteEditorFields(row, newKind) {
   const key = row?.key || '';
   const allowed = {
     banner: ['title', 'subtitle', 'text', 'imageUrl', 'href', 'sortOrder', 'enabled'],
-    nav: ['title', 'href', 'sortOrder', 'enabled'],
-    image: ['title', 'imageUrl', 'imageAlt', 'enabled'],
-    text: ['title', 'text', 'enabled'],
-    contact: ['title', 'subtitle', 'text', 'imageUrl', 'imageAlt', 'href', 'enabled'],
-    section: ['title', 'enabled']
+    nav: ['title', 'href', ...(key === 'contact' ? [] : ['sortOrder']), 'enabled'],
+    image: ['imageUrl', ...(key === 'home-closing-bg' ? [] : ['imageAlt']), 'enabled'],
+    text: [...(TEXT_ONLY.has(key) ? [] : ['title']), ...(key === 'home-hero-chip' ? [] : ['text']), 'enabled'],
+    contact: ['title', 'subtitle', 'text', 'href', 'enabled'],
+    section: ['enabled']
   };
-  const names = ['kind', 'key', ...allowed[kind]];
+  const contactFields = {
+    'app-ios': ['href', 'imageUrl', 'enabled'],
+    'app-android': ['href', 'imageUrl', 'enabled'],
+    'recruitment-email': ['text', 'enabled'],
+    'recruitment-notice': ['text', 'enabled'],
+    'inquiry-privacy': ['text', 'href', 'enabled']
+  };
   const contactValueLabels = {
-    'recruitment-email': '招聘邮箱',
-    'recruitment-notice': '招聘提示',
-    'inquiry-privacy': '数据使用说明'
+    'recruitment-email': '招聘邮箱', 'recruitment-notice': '招聘提示', 'inquiry-privacy': '数据使用说明'
   };
-  if (Object.hasOwn(contactValueLabels, key)) {
-    return SITE_FIELDS.filter(({ name }) => ['kind', 'key', 'text', 'enabled'].includes(name)).map(
-      (input) => {
-        if (input.name === 'text') {
-          return {
-            ...input,
-            label: contactValueLabels[key],
-            type: key === 'recruitment-email' ? 'email' : 'textarea',
-            max: key === 'recruitment-email' ? 254 : input.max
-          };
-        }
-        return { ...input, immutable: input.name === 'key' || input.name === 'kind' };
-      }
-    );
-  }
+  const names = [...(row ? [] : ['kind', 'key']), ...(contactFields[key] || allowed[kind])];
   return SITE_FIELDS.filter(({ name }) => names.includes(name)).map((input) => {
     if (input.name === 'key' || input.name === 'kind') {
       return { ...input, immutable: true, default: input.name === 'kind' ? kind : '' };
     }
+    if (input.name === 'text' && contactValueLabels[key]) {
+      return { ...input, label: contactValueLabels[key], type: key === 'recruitment-email' ? 'email' : 'textarea',
+        max: key === 'recruitment-email' ? 254 : input.max };
+    }
+    if (input.name === 'imageUrl' && key.startsWith('app-')) return { ...input, label: '下载二维码' };
+    if (input.name === 'href' && key === 'inquiry-privacy') return { ...input, label: '完整隐私政策链接' };
+    if (input.name === 'enabled') return { ...input, label: '在官网启用' };
     if (input.name === 'title') {
       if (kind === 'banner') return { ...input, label: '主标题', required: true };
       if (kind === 'nav') return { ...input, label: '栏目名称', required: true };
@@ -802,7 +940,7 @@ function siteEditorFields(row, newKind) {
     }
     if (kind === 'banner' && input.name === 'subtitle') return { ...input, label: '按钮文字' };
     if (kind === 'banner' && input.name === 'text') return { ...input, label: '主视觉说明' };
-    if (kind === 'banner' && input.name === 'imageUrl') return { ...input, label: '主视觉背景' };
+    if (kind === 'banner' && input.name === 'imageUrl') return { ...input, label: '轮播背景图片', emptyLabel: '清空背景图', hint: '留空并保存时，此 Banner 使用纯色背景。' };
     if (kind === 'nav' && input.name === 'href' && !row) return { ...input, required: true };
     return input;
   });
@@ -950,7 +1088,8 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
         ? '新增导航'
         : '新增首页 Banner'
       : '新建' + module.singular;
-  byId('editor-title').textContent = title;
+  byId('editor-title').textContent = key === 'site' && row ? (row.title || row.key) : title;
+  byId('editor-submit').textContent = key === 'site' ? '保存配置' : '保存';
   byId('editor-submit').disabled = true;
   feedback('editor-error');
   editor.replaceChildren(statePanel('正在准备表单…'));
@@ -969,7 +1108,19 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       current.read[spec.name] = read;
       return wrap;
     });
-    editor.replaceChildren(...(key === 'inquiries' ? [inquiryDetails(row)] : []), ...inputs);
+    let guidance = null;
+    if (key === 'site') {
+      const page = row ? sitePage(row) : newSiteKind === 'banner' ? 'home' : 'shared';
+      const notice = page === 'archive' ? '此位置属于已隐藏的旧模板，官网当前不会显示。'
+        : row?.kind === 'section' ? '开启后展示已发布且标记为首页推荐的新闻。'
+        : row?.kind === 'banner' ? '启用后加入轮播，数字越小越先展示。全部停用时首屏使用纯色背景。吉祥物由「首页 · 首屏吉祥物」单独控制。'
+        : row?.kind === 'image'
+                ? '停用会隐藏图片，重新启用可恢复。启用时清除替换才会使用模板原图。'
+                : '停用会保留该配置供以后重新启用。';
+      guidance = node('div', { class: 'editor-context full' }, node('strong', {}, SITE_PAGES[page]),
+        node('span', {}, notice), row && previewPath(key, row) ? previewLink(previewPath(key, row), '定位前台 ↗') : null);
+    }
+    editor.replaceChildren(guidance || '', ...(key === 'inquiries' ? [inquiryDetails(row)] : []), ...inputs);
     byId('editor-submit').disabled = false;
     editor.querySelector('input:not([readonly]), select:not([disabled]), textarea')?.focus();
   } catch (error) {
@@ -1025,7 +1176,7 @@ function makeImageField(wrap, spec, props, value) {
   const upload = fileControl({ hidden: true });
   const uploadAction = button('上传图片', () => upload.click());
   const lookup = button('从媒体库选择', () => openPicker((item) => select(item.url)));
-  const reset = button('清除替换', () => select(''), 'tiny');
+  const reset = button(spec.emptyLabel || '清除替换', () => select(''), 'tiny');
   upload.addEventListener('change', async () => {
     if (!upload.files[0]) return;
     uploadAction.disabled = true;
@@ -1053,7 +1204,7 @@ function makeImageField(wrap, spec, props, value) {
     node(
       'small',
       {},
-      '支持 JPEG、PNG、GIF、WebP，最多 5 MB、1600 万像素。清除静态图替换后恢复原图。'
+      '支持 JPEG、PNG、GIF、WebP，最多 5 MB、1600 万像素。' + (spec.hint || '')
     )
   );
   wrap.append(node('div', { class: 'image-field' }, node('div', {}, preview, placeholder), tools));
@@ -1145,8 +1296,11 @@ byId('editor-form').addEventListener('submit', async (event) => {
       const path = '/' + key + (row ? '/' + encodeURIComponent(row.id) : '');
       await request(path, { method: row ? 'PUT' : 'POST', body });
     }
+    if (key === 'site' && !row) pageState('site').pageKey = sitePage({ kind: read.kind(), key: read.key() });
+    if (key !== 'media' && key !== 'inquiries') signalChange(key);
     if (editorState === current && byId('editor').open) byId('editor').close();
-    toast(key === 'media' ? '图片已上传。' : '已保存。');
+    toast(key === 'media' ? '图片已上传。' : key === 'site' && !read.enabled?.()
+      ? '配置已保存，当前处于停用状态。' : '已保存。');
     if (route === key) renderList(key);
     else if (route === 'overview') showOverview();
   } catch (error) {

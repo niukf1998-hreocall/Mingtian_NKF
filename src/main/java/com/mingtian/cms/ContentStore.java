@@ -216,10 +216,10 @@ class ContentStore {
     Page<Article> news(String category, PageRequest request, String today) {
         String from = ARTICLE_FROM + " WHERE " + NEWS_VISIBLE + """
              AND (:category = 'all' OR a.category_id = :category)
-             AND a.id <> coalesce((
+             AND (:category <> 'all' OR a.id <> coalesce((
                 SELECT a.id FROM articles a WHERE a.status = 'published' AND a.published_at <= :today
                   AND a.is_featured = 1
-            """ + ARTICLE_ORDER + " LIMIT 1), '')";
+            """ + ARTICLE_ORDER + " LIMIT 1), ''))";
         return page(ARTICLE_COLUMNS, from, ARTICLE_ORDER, Map.of("today", today, "category", category),
             request, articleMapper);
     }

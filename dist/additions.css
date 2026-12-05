@@ -1113,3 +1113,41 @@ html.app-download-lock body {
   margin-bottom: 22px;
   white-space: pre-line;
 }
+
+
+.cms-preview-note {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem .9rem;
+  max-width: calc(100vw - 2rem);
+  color: #fff;
+  background: #153a60;
+  border-radius: .5rem;
+  box-shadow: 0 4px 16px #142c4940;
+  font-size: .875rem;
+}
+
+.cms-preview-note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.cms-preview-target {
+  outline: 2px solid #247bd3;
+  outline-offset: 5px;
+}
+
+[data-cms-image][hidden],
+[data-cms-copy][hidden],
+#digital-applications .da-frame[hidden] {
+  display: none !important;
+}
+
+.hero:has(.hero-mascot[hidden])::after {
+  content: none;
+}

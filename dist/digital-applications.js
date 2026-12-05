@@ -74,7 +74,13 @@ const mingtianDigitalMedia = {
 
     window.MingtianPortal.site.then((rows) => {
       const row = rows.find((item) => item.kind === 'image' && item.key === 'home-app-' + panel.dataset.scenePanel);
-      const replacement = row?.enabled && window.MingtianPortal.imageUrl(row.imageUrl);
+      if (row?.enabled === false) {
+        image.removeAttribute('src');
+        image.removeAttribute('srcset');
+        hideImage();
+        return;
+      }
+      const replacement = window.MingtianPortal.imageUrl(row?.imageUrl);
       if (!replacement) return;
       const preload = new Image();
       preload.onload = () => {

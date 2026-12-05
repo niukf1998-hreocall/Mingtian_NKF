@@ -878,3 +878,20 @@ dialog::backdrop {
     width: 100%;
   }
 }
+
+.site-page-tabs,
+.site-context,
+.editor-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+.site-page-tabs { border-bottom: 1px solid #e2e8f0; }
+.site-page-tabs [aria-current='true'] { color: #155696; background: #e7f2fc; border-color: #b2d3f2; }
+.site-context, .editor-context { color: #42556c; background: #f2f7fc; }
+.site-context strong, .editor-context strong { color: #183957; }
+.site-context a, .editor-context a { margin-inline-start: auto; }
+.editor-context.full { grid-column: 1 / -1; border-radius: 0.5rem; }
+.table-wrap td:nth-child(3) { overflow-wrap: anywhere; }
