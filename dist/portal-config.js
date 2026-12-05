@@ -49,6 +49,34 @@
     }
   }
 
+  const preview = new URLSearchParams(location.search).get("cmsPreview");
+  const siteChange = "mingtian:site-changed";
+  const contentChange = "mingtian:content-changed";
+  function updatePage() {
+    const form = document.getElementById("inquiry-form");
+    const editingInquiry = form && [...form.elements].some((field) =>
+      field.checked || (["text", "tel", "textarea", "select-one"].includes(field.type) && field.value));
+    if (!preview && editingInquiry) {
+      if (document.querySelector("[data-cms-refresh]")) return;
+      const notice = document.createElement("aside");
+      notice.className = "cms-preview-note";
+      notice.dataset.cmsRefresh = "";
+      notice.setAttribute("role", "status");
+      notice.textContent = "站点内容已更新，提交表单后可刷新页面。";
+      document.body.append(notice);
+      return;
+    }
+    location.reload();
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.newValue && (event.key === siteChange || (preview && event.key === contentChange))) {
+      updatePage();
+    }
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) updatePage();
+  });
+
   const site = request("/site")
     .then((rows) => Array.isArray(rows) ? rows : [])
     .catch(() => []);
@@ -76,6 +104,7 @@
       const before = nav.querySelector(".app-download-open");
       for (const [key, anchor] of ordered) {
         const row = settings.get(key);
+        anchor.dataset.cmsNav = key;
         if (row) {
           anchor.hidden = !row.enabled;
           if (row.title) anchor.textContent = row.title;
@@ -87,6 +116,7 @@
     const contact = settings.get("contact");
     if (contact) {
       document.querySelectorAll('.site-header a[href="contact.html"]').forEach((anchor) => {
+        anchor.dataset.cmsNav = "contact";
         anchor.hidden = !contact.enabled;
         if (contact.title) anchor.textContent = contact.title;
         if (linkUrl(contact.href)) anchor.href = linkUrl(contact.href);
@@ -94,41 +124,56 @@
     }
   }
 
-  function applyImage(node, row, background = false) {
+  function applyImage(node, row, background = false, restoreOriginal = true) {
     const version = String((Number(node.dataset.cmsImageVersion) || 0) + 1);
     node.dataset.cmsImageVersion = version;
-    const url = row?.enabled && imageUrl(row.imageUrl);
-    if (!url) {
-      if (background) node.style.removeProperty("background-image");
+    if (row?.enabled === false) {
+      if (background) node.style.removeProperty("--cms-image");
+      else {
+        node.hidden = true;
+        node.removeAttribute("src");
+        node.removeAttribute("srcset");
+      }
       return;
     }
-    const current = background
-      ? getComputedStyle(node).backgroundImage
-      : node.getAttribute("src");
-    if (!background && localUrl(current)?.pathname === localUrl(url)?.pathname) {
-      if (row.imageAlt && node.alt !== row.imageAlt) node.alt = row.imageAlt;
-      return;
-    }
-    if (background && current === `url("${new URL(url, location.origin).href}")`) return;
 
+    const url = imageUrl(row?.imageUrl);
+    const fallback = background && restoreOriginal ? imageUrl(node.dataset.cmsDefaultBackground) : "";
+    const selected = url || fallback;
+    if (!selected) {
+      if (background) node.style.removeProperty("--cms-image");
+      return;
+    }
+    if (!background && localUrl(node.getAttribute("src"))?.pathname === localUrl(selected)?.pathname) {
+      if (row?.imageAlt) node.alt = row.imageAlt;
+      return;
+    }
+    if (background) node.style.removeProperty("--cms-image");
     const image = new Image();
     image.onload = () => {
       if (node.dataset.cmsImageVersion !== version) return;
-      if (background) {
-        node.style.backgroundImage = `url("${url}")`;
-      } else {
-        node.src = url;
-        node.alt = row.imageAlt || node.alt;
+      if (background) node.style.setProperty("--cms-image", `url("${selected}")`);
+      else {
+        node.src = selected;
+        node.alt = row?.imageAlt || node.alt;
       }
     };
-    if (background) node.style.removeProperty("background-image");
-    image.src = url;
+    image.onerror = () => {
+      if (background && fallback && selected !== fallback && node.dataset.cmsImageVersion === version) {
+        node.style.setProperty("--cms-image", `url("${fallback}")`);
+      }
+    };
+    image.src = selected;
   }
 
   function applyBanners(rows) {
     const hero = document.getElementById("home");
     const active = rows.filter((row) => row.enabled);
-    if (!hero || !active.length) return;
+    if (!hero) return;
+    if (!active.length) {
+      applyImage(hero, null, true, !rows.length);
+      return;
+    }
     const heading = hero.querySelector("h1");
     const lead = hero.querySelector(".lead");
     const button = hero.querySelector(".hero-actions .btn--primary");
@@ -137,7 +182,8 @@
     const fallbackLead = lead.textContent.trim();
     const fallbackButton = button.textContent;
     const fallbackHref = button.getAttribute("href");
-    let index = 0;
+    const requested = active.findIndex((row) => preview === "banner:" + row.key);
+    let index = Math.max(0, requested);
 
     function render() {
       const row = active[index];
@@ -154,7 +200,10 @@
       const nextLabel = row.subtitle || fallbackButton;
       if (button.textContent !== nextLabel) button.textContent = nextLabel;
       button.href = linkUrl(row.href) || fallbackHref;
-      applyImage(hero, row, true);
+      applyImage(hero, row, true, false);
+      if (active.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        heading.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: 220 });
+      }
     }
 
     render();
@@ -240,6 +289,45 @@
     root.hidden = false;
   }
 
+  function showPreview(rows) {
+    if (!preview) return;
+    const [kind, key] = preview.split(":");
+    const row = rows.find((item) => item.kind === kind && item.key === key);
+    const notice = document.createElement("aside");
+    notice.className = "cms-preview-note";
+    notice.setAttribute("aria-label", "CMS 前台预览");
+    const label = document.createElement("span");
+    label.textContent = row && !row.enabled ? "CMS 预览 · 此配置已停用" : "CMS 预览 · 保存后自动刷新";
+    const exit = document.createElement("a");
+    const address = new URL(location.href);
+    address.searchParams.delete("cmsPreview");
+    exit.href = address.pathname + address.search + address.hash;
+    exit.textContent = "退出预览";
+    notice.append(label, exit);
+    document.body.append(notice);
+    if (!row) return;
+
+    const selectorKey = CSS.escape(key);
+    if (key.startsWith("home-app-") && kind === "image") {
+      document.querySelector('[data-scene="' + CSS.escape(key.slice("home-app-".length)) + '"]')?.click();
+    }
+    const targets = {
+      banner: "#home .hero-content",
+      nav: '[data-cms-nav="' + selectorKey + '"]',
+      image: '[data-cms-image="' + selectorKey + '"], [data-cms-background="' + selectorKey + '"], [data-scene-panel="' + CSS.escape(key.slice("home-app-".length)) + '"] .da-frame',
+      text: '[data-cms-copy="' + selectorKey + '"]',
+      section: "#updates",
+      contact: key.startsWith("app-") ? ".app-download-open" :
+        key === "inquiry-privacy" ? "#privacy-policy" : key === "business-contact" ? "[data-business-contact]" : "#positions"
+    };
+    const target = [...document.querySelectorAll(targets[kind])].find((item) => item.getClientRects().length);
+    if (target) {
+      target.classList.add("cms-preview-target");
+      target.scrollIntoView({ block: "center" });
+      if (kind === "contact" && key.startsWith("app-")) target.click();
+    }
+  }
+
   site.then((rows) => {
     const entries = new Map(rows.map((row) => [row.kind + ":" + row.key, row]));
     applyNavigation(rows.filter((row) => row.kind === "nav"));
@@ -251,11 +339,17 @@
     });
     document.querySelectorAll("[data-cms-copy]").forEach((node) => {
       const row = entries.get("text:" + node.dataset.cmsCopy);
-      const value = row?.enabled && row[node.dataset.cmsField];
+      if (row?.enabled === false) {
+        node.hidden = true;
+        return;
+      }
+      const value = row?.[node.dataset.cmsField];
       if (value && node.textContent.trim().replace(/\s+/g, " ") !== value) node.textContent = value;
     });
     applyBanners(rows.filter((row) => row.kind === "banner"));
-    applyHomeNews(entries.get("section:home-updates"));
+    const recommended = applyHomeNews(entries.get("section:home-updates"));
     applyBusinessContact(entries.get("contact:business-contact"));
+    if (preview === "section:home-updates") recommended.then(() => showPreview(rows));
+    else showPreview(rows);
   });
 })();

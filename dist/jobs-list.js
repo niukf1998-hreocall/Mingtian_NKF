@@ -22,12 +22,13 @@
 
   function listUrl() {
     const next = new URLSearchParams();
+    if (params.has("cmsPreview")) next.set("cmsPreview", params.get("cmsPreview"));
     if (keyword.trim()) next.set("q", keyword.trim());
     if (place) next.set("location", place);
     if (department) next.set("department", department);
     if (page > 1) next.set("page", String(page));
     const query = next.toString();
-    return "join.html" + (query ? "?" + query : "");
+    return "join.html" + (query ? "?" + query : "") + location.hash;
   }
 
   function detailUrl(id) {
@@ -41,7 +42,7 @@
 
   function syncUrl() {
     const next = listUrl();
-    if (location.pathname.endsWith("join.html") && location.search !== next.slice("join.html".length)) {
+    if (location.pathname.endsWith("join.html") && location.search + location.hash !== next.slice("join.html".length)) {
       history.replaceState(null, "", next);
     }
   }
@@ -103,15 +104,15 @@
   }
 
   function renderList(result, notice) {
+    const note = notice ? `<p class="jb-note" data-cms-contact="recruitment-notice">${escapeHtml(notice)}</p>` : "";
     if (!result.total && !keyword.trim() && !place && !department) {
-      listRoot.innerHTML = `<p class="jb-empty">暂无开放岗位，敬请关注鸣添后续招聘动态。</p>`;
+      listRoot.innerHTML = note + `<p class="jb-empty">暂无开放岗位，敬请关注鸣添后续招聘动态。</p>`;
       return;
     }
     if (!result.items.length) {
-      listRoot.innerHTML = `<div class="jb-empty"><p>当前筛选条件下暂无匹配岗位。</p><button type="button" data-job-reset>重置筛选条件</button></div>`;
+      listRoot.innerHTML = note + `<div class="jb-empty"><p>当前筛选条件下暂无匹配岗位。</p><button type="button" data-job-reset>重置筛选条件</button></div>`;
       return;
     }
-    const note = notice ? `<p class="jb-note">${escapeHtml(notice)}</p>` : "";
     listRoot.innerHTML =
       note +
       `<div class="jb-rows">${result.items

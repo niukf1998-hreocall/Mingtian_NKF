@@ -21,10 +21,11 @@
 
   function listUrl() {
     const next = new URLSearchParams();
+    if (params.has("cmsPreview")) next.set("cmsPreview", params.get("cmsPreview"));
     if (category !== "all") next.set("category", category);
     if (page > 1) next.set("page", String(page));
     const query = next.toString();
-    return "news.html" + (query ? "?" + query : "");
+    return "news.html" + (query ? "?" + query : "") + location.hash;
   }
 
   function detailUrl(slug) {
@@ -156,11 +157,11 @@
         return render();
       }
       renderTabs(stable.categories);
-      renderFeatured(stable.featured);
+      renderFeatured(category === "all" ? stable.featured : null);
       renderList(result);
       renderPager(result);
       const nextUrl = listUrl();
-      if (location.pathname.endsWith("news.html") && location.search !== nextUrl.slice("news.html".length)) {
+      if (location.pathname.endsWith("news.html") && location.search + location.hash !== nextUrl.slice("news.html".length)) {
         history.replaceState(null, "", nextUrl);
       }
     } catch (error) {

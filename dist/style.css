@@ -368,7 +368,7 @@ p {
 }
 /* 01 hero */
 .hero {
-  background: #dbefff url('assets/generated/hero-farm.webp') center center/cover no-repeat;
+  background: #dbefff var(--cms-image, none) center center/cover no-repeat;
 }
 .hero:before {
   content: '';
@@ -912,7 +912,7 @@ p {
 /* 07 closing */
 .closing {
   min-height: 85svh;
-  background: #d9ebf5 url('assets/generated/valley.webp') center 65% / cover no-repeat;
+  background: #d9ebf5 var(--cms-image, none) center 65% / cover no-repeat;
   text-align: center;
 }
 .closing:before {
