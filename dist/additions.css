@@ -729,7 +729,7 @@ body > main {
   display: none;
 }
 
-/* 首页原 APP 下载模块改为导航弹窗，保留结构但不占高度。 */
+/* 首页原 APP 下载模块隐藏，页脚保留下载入口。 */
 #download {
   display: none;
 }
@@ -740,29 +740,18 @@ body > main {
   gap: 10px;
   flex: 0 0 auto;
 }
-.header-action.app-download-open {
+.header-actions .header-action {
+  white-space: nowrap;
+}
+.header-action.platform-link {
   border-color: var(--action);
   background: #fff;
   color: var(--action);
   box-shadow: none;
 }
-.header-action.app-download-open:hover {
+.header-action.platform-link:hover {
   background: #f3f9ff;
   box-shadow: none;
-}
-.mobile-panel .app-download-open {
-  display: block;
-  width: 100%;
-  padding: 13px 12px;
-  border: 0;
-  border-bottom: 1px solid #edf2f7;
-  background: none;
-  color: inherit;
-  font-weight: 650;
-  text-align: left;
-}
-.mobile-panel .app-download-open:hover {
-  color: var(--blue);
 }
 .footer .app-download-open {
   display: block;

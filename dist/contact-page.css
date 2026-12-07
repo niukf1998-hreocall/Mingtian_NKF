@@ -363,3 +363,7 @@
     grid-column: auto;
   }
 }
+
+.ct-status--error {
+  color: #a62430;
+}

@@ -9,8 +9,9 @@
     <title>联系我们 | 鸣添科技</title>
     <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
     <link rel="stylesheet" href="style.css?v=cms-visibility3" />
-    <link rel="stylesheet" href="additions.css?v=cms-visibility3" />
-    <link rel="stylesheet" href="contact-page.css?v=5" />
+    <link rel="stylesheet" href="additions.css?v=portal-20261207" />
+    <link rel="stylesheet" href="contact-page.css?v=portal-20261207" />
+    <link rel="stylesheet" href="portal-motion.css?v=1" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -26,8 +27,8 @@
           ><a href="news.html">公司动态</a><a href="join.html">加入我们</a>
         </nav>
         <div class="header-actions">
-          <button type="button" class="btn header-action app-download-open">APP 下载</button>
-          <a class="btn btn--primary header-action" href="contact.html">联系我们</a>
+          <a class="btn header-action platform-link" href="https://www.i-mingtian.com/admin/index">鸣添智慧养殖平台</a>
+          <a class="btn btn--primary header-action" href="contact.html#cooperate">联系我们</a>
         </div>
         <button
           class="menu-button"
@@ -43,8 +44,8 @@
         <a href="index.html">首页</a><a href="solutions.html">产品与解决方案</a
         ><a href="ecosystem.html">产业生态</a><a href="about.html">企业简介</a
         ><a href="news.html">公司动态</a><a href="join.html">加入我们</a
-        ><button type="button" class="app-download-open">APP 下载</button
-        ><a href="contact.html" aria-current="page">联系我们</a>
+        ><a class="platform-link" href="https://www.i-mingtian.com/admin/index">鸣添智慧养殖平台</a
+        ><a href="contact.html#cooperate" aria-current="page">联系我们</a>
       </nav>
     </header>
     <main id="main-content" class="contact-page" tabindex="-1">
@@ -61,13 +62,13 @@
       <section class="ct-form-block" id="cooperate" aria-labelledby="inquiry-title">
         <div class="wrap" data-business-contact hidden></div>
         <div class="wrap">
-          <form class="ct-form" id="inquiry-form" method="post" action="contact.html" novalidate>
+          <form class="ct-form" id="inquiry-form" aria-busy="false" method="post" action="contact.html" novalidate>
             <h2 id="inquiry-title" data-cms-copy="contact-inquiry-copy" data-cms-field="title">期待与您携手合作</h2>
             <p class="ct-intro" data-cms-copy="contact-inquiry-copy" data-cms-field="text">请留下您的联系方式及合作需求，我们将安排相关业务人员与您联系。</p>
             <div class="ct-row">
               <div class="ct-field">
                 <label for="contact-name">联系人 <span class="ct-req">*</span></label>
-                <input id="contact-name" name="contactName" type="text" autocomplete="name" required placeholder="请输入您的姓名" />
+                <input id="contact-name" name="contactName" type="text" autocomplete="name" maxlength="80" required placeholder="请输入您的姓名" />
                 <p id="error-contact-name" class="ct-error" hidden>请输入您的姓名</p>
               </div>
               <div class="ct-field">
@@ -105,11 +106,11 @@
             </fieldset>
             <div class="ct-field">
               <label for="company-name">企业 / 养殖场名称 <span class="ct-optional">（选填）</span></label>
-              <input id="company-name" name="companyName" type="text" autocomplete="organization" placeholder="请输入企业或养殖场名称" />
+              <input id="company-name" name="companyName" type="text" autocomplete="organization" maxlength="150" placeholder="请输入企业或养殖场名称" />
             </div>
             <div class="ct-field">
               <label for="inquiry-message">需求描述 <span class="ct-optional">（选填）</span></label>
-              <textarea id="inquiry-message" name="inquiryMessage" rows="4" placeholder="请简要描述您的合作需求"></textarea>
+              <textarea id="inquiry-message" name="inquiryMessage" rows="4" maxlength="2000" placeholder="请简要描述您的合作需求"></textarea>
             </div>
             <div>
               <label class="ct-agree">
@@ -118,7 +119,7 @@
               </label>
               <p id="error-privacy-agree" class="ct-error" hidden>请先阅读并勾选同意《隐私政策》</p>
             </div>
-            <div id="inquiry-success" class="ct-alert ct-success" tabindex="-1" hidden>
+            <div id="inquiry-success" class="ct-alert ct-success" role="status" tabindex="-1" hidden>
               <p id="inquiry-success-text">感谢您的关注，您的合作意向已提交，我们将安排相关业务人员与您联系。</p>
               <div class="ct-success-row">
                 <button id="inquiry-reset-btn" type="button" class="ct-reset">重新填写</button>
@@ -128,7 +129,8 @@
               <button id="inquiry-submit-btn" class="btn btn--primary" type="submit" disabled>
                 <span id="inquiry-submit-label">提交合作意向</span>
               </button>
-              <p id="inquiry-status" class="ct-hint" role="status">合作意向提交尚未开放，当前页面不会收集或保存您填写的信息。</p>
+              <p id="inquiry-status" class="ct-hint" role="status">正在检查合作意向提交服务…</p>
+              <button id="inquiry-settings-retry" class="ct-reset" type="button" hidden>重新连接</button>
             </div>
             <p class="ct-privacy-note" id="privacy-policy">《隐私政策》将在合作意向提交开放时一并提供。</p>
           </form>
@@ -177,9 +179,9 @@
         </div>
       </div>
     </footer>
-    <script src="portal-config.js?v=cms-visibility3" defer></script>
-    <script src="contact.js?v=cms1" defer></script>
+    <script src="portal-config.js?v=portal-20261207" defer></script>
+    <script src="contact.js?v=portal-20261207" defer></script>
     <script src="app-download.js" defer></script>
-    <script src="site.js?v=cms1" defer></script>
+    <script src="site.js?v=portal-20261207" defer></script>
   </body>
 </html>

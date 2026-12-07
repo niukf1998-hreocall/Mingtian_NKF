@@ -53,6 +53,21 @@
     .querySelectorAll('.year')
     .forEach((el) => (el.textContent = String(new Date().getFullYear())));
 
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const sectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting) return;
+        target.classList.add('portal-section-enter');
+        sectionObserver.unobserve(target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+
+    document.querySelectorAll('main > section > .wrap').forEach((section) => {
+      const bounds = section.getBoundingClientRect();
+      if (bounds.height && bounds.top >= innerHeight) sectionObserver.observe(section);
+    });
+  }
+
   /* APP 下载弹窗：优先使用后台配置，未开放时保留原状态。 */
   let appDownloadDialog = null;
   let appDownloadTrigger = null;

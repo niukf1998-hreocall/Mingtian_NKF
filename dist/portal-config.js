@@ -88,8 +88,8 @@
     const fallbackOrder = ["index", "solutions", "ecosystem", "about", "news", "join"];
     document.querySelectorAll(".desktop-nav, .mobile-panel").forEach((nav) => {
       const links = new Map();
-      nav.querySelectorAll("a").forEach((anchor) => {
-        const key = anchor.getAttribute("href").replace(/\.html$/, "");
+      nav.querySelectorAll("a:not(.platform-link)").forEach((anchor) => {
+        const key = anchor.getAttribute("href").split("#", 1)[0].replace(/\.html$/, "");
         if (key !== "contact") links.set(key, anchor);
       });
       for (const row of rows) {
@@ -101,7 +101,7 @@
         const order = (key) => settings.get(key)?.sortOrder ?? ((fallbackOrder.indexOf(key) + 1) * 10);
         return order(a) - order(b);
       });
-      const before = nav.querySelector(".app-download-open");
+      const before = nav.querySelector(".platform-link");
       for (const [key, anchor] of ordered) {
         const row = settings.get(key);
         anchor.dataset.cmsNav = key;
@@ -115,11 +115,12 @@
     });
     const contact = settings.get("contact");
     if (contact) {
-      document.querySelectorAll('.site-header a[href="contact.html"]').forEach((anchor) => {
+      document.querySelectorAll('.site-header a[href="contact.html"], .site-header a[href="contact.html#cooperate"]').forEach((anchor) => {
         anchor.dataset.cmsNav = "contact";
         anchor.hidden = !contact.enabled;
         if (contact.title) anchor.textContent = contact.title;
-        if (linkUrl(contact.href)) anchor.href = linkUrl(contact.href);
+        const href = linkUrl(contact.href);
+        if (href) anchor.href = href === "/contact.html" ? href + "#cooperate" : href;
       });
     }
   }
