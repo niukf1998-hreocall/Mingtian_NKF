@@ -255,3 +255,38 @@
     flex-direction: column;
   }
 }
+
+.news-detail-page .nw-article--industry-insight .nw-rich {
+  max-width: 78ch;
+  font-size: clamp(16px, 1.6vw, 18px);
+}
+.news-detail-page .nw-article--industry-insight .nw-rich > p:first-child {
+  color: var(--ink);
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.65;
+}
+.news-detail-page .nw-article--industry-insight .nw-rich h2 {
+  font-size: clamp(21px, 2.65vw, 29px);
+  border-top: 1px solid var(--stroke);
+  padding-top: clamp(16px, 2.8vw, 26px);
+}
+.news-detail-page .nw-article--industry-insight .nw-rich figure {
+  margin-block: 28px 36px;
+}
+.news-detail-page .nw-article--industry-insight .nw-rich figure img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center 52%;
+  border-radius: 14px;
+}
+.news-detail-page .nw-article--industry-insight .nw-rich blockquote {
+  background: linear-gradient(130deg, #edf6ff, #f7fbff);
+  border-radius: 0 10px 10px 0;
+  margin-block: 24px;
+  padding: clamp(14px, 2.6vw, 22px);
+}
+.news-detail-page .nw-article--industry-insight .nw-rich > p:last-child {
+  color: var(--muted);
+  font-size: 14px;
+}

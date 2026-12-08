@@ -126,6 +126,7 @@
 
   function renderArticle(article) {
     setMeta(article);
+    articleRoot.classList.toggle("nw-article--industry-insight", article.slug === "laying-hen-industry-challenges");
     articleRoot.innerHTML = `<header class="nw-article-head">
       <p class="nw-meta"><span>${escapeHtml(article.categoryName)}</span><time datetime="${escapeHtml(article.publishedAt)}">${escapeHtml(article.publishedAt)}</time></p>
       <h1>${escapeHtml(article.title)}</h1>

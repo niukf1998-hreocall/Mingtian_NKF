@@ -9,35 +9,35 @@
   {
     "kind": "image",
     "key": "home-procurement",
-    "title": "首页 · 原料集采",
+    "title": "首页 · 生态集采服务",
     "imageUrl": "/assets/services/procurement-web.webp",
     "imageAlt": ""
   },
   {
     "kind": "image",
     "key": "home-farming",
-    "title": "首页 · AI 养殖大脑",
+    "title": "首页 · 养殖大脑服务",
     "imageUrl": "/assets/services/ai-farming-web.webp",
     "imageAlt": ""
   },
   {
     "kind": "image",
     "key": "home-warehouse",
-    "title": "首页 · 智能数字蛋仓",
+    "title": "首页 · 智能硬件服务",
     "imageUrl": "/assets/services/egg-warehouse-web.webp",
     "imageAlt": ""
   },
   {
     "kind": "image",
     "key": "home-distribution",
-    "title": "首页 · 渠道跑店",
+    "title": "首页 · 销售兜底服务",
     "imageUrl": "/assets/services/distribution-web.webp",
     "imageAlt": ""
   },
   {
     "kind": "image",
     "key": "home-finance",
-    "title": "首页 · 供应链金融赋能",
+    "title": "首页 · 供应链金融服务",
     "imageUrl": "/assets/services/finance-web.webp",
     "imageAlt": ""
   },
@@ -45,8 +45,8 @@
     "kind": "image",
     "key": "home-services",
     "title": "首页 · 数字服务生态",
-    "imageUrl": "/assets/services/service-ecosystem.png",
-    "imageAlt": "4+1 数字服务生态，鸣鸣与五项服务能力"
+    "imageUrl": "/assets/services/core-service-ecosystem.webp",
+    "imageAlt": "4+1 核心服务示意图，包含智能硬件、养殖大脑、生态集采、销售兜底和供应链金融"
   },
   {
     "kind": "image",
@@ -417,7 +417,7 @@
     "kind": "text",
     "key": "home-services-copy",
     "title": "首页数字服务文案",
-    "text": "按养殖场的实际需要，从采购、生产管理、仓储和销售等环节选择服务。"
+    "text": "围绕蛋鸡养殖场的生产、采购、销售和资金周转，提供智能硬件、养殖大脑、生态集采、销售兜底与供应链金融五项服务。"
   },
   {
     "kind": "text",
@@ -464,32 +464,32 @@
   {
     "kind": "text",
     "key": "home-procurement-copy",
-    "title": "原料集采",
-    "text": "集中采购，优化供应成本"
+    "title": "生态集采服务",
+    "text": "饲料、鸡苗和动保用品规模化采购"
   },
   {
     "kind": "text",
     "key": "home-farming-copy",
-    "title": "AI 养殖大脑",
-    "text": "数据驱动，辅助养殖管理"
+    "title": "养殖大脑服务",
+    "text": "养殖问问、专家咨询与生产研判"
   },
   {
     "kind": "text",
     "key": "home-warehouse-copy",
-    "title": "智能数字蛋仓",
-    "text": "数字仓储，强化品质管理"
+    "title": "智能硬件服务",
+    "text": "智能蛋仓、AI 数蛋器、智慧养殖机器人"
   },
   {
     "kind": "text",
     "key": "home-distribution-copy",
-    "title": "渠道跑店",
-    "text": "连接产销，拓展销售渠道"
+    "title": "销售兜底服务",
+    "text": "智能仓收购与自有渠道销售"
   },
   {
     "kind": "text",
     "key": "home-finance-copy",
-    "title": "供应链金融赋能",
-    "text": "产业协同，支持资金周转"
+    "title": "供应链金融服务",
+    "text": "对接银行授信、保理与担保"
   },
   {
     "kind": "contact",

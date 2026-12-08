@@ -25,7 +25,7 @@
   padding: 64px 0;
 }
 .sp-anchor {
-  scroll-margin-top: 16px;
+  scroll-margin-top: calc(var(--header) + 16px);
 }
 .sp-index {
   padding-bottom: 28px;
