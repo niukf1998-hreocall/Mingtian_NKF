@@ -95,7 +95,7 @@ INSERT OR IGNORE INTO articles(id, slug, title, summary, content, category_id, t
 SELECT 'industry-laying-hen-challenges', 'laying-hen-industry-challenges', '蛋鸡行业的四个经营难题',
        '从补栏决策、投入成本到蛋品溢价和金融授信，梳理蛋鸡养殖场面临的四个经营难题。',
        '<p>什么时候补栏、什么时候淘汰，直接影响一个养殖周期的收益。除了行情，养殖场还要面对采购成本、蛋品定价和资金周转。根据鸣添企业介绍材料，我们梳理了四个相互关联的经营难题。</p>
-<figure><img src="/assets/news/eggs-in-nest-photo.webp" alt="铺有稻草的产蛋箱内摆放着不同颜色的鸡蛋"><figcaption>产蛋箱内的鸡蛋 · <a href="https://github.com/gunthercox/chicken-photos/blob/9ed4b2a7a94cf74a6ea2865f180792c05fa2e794/images/eggs/IMG_0443.JPG">摄影：Gunther Cox</a></figcaption></figure>
+<figure><img src="/assets/news/modern-layer-house.webp" alt="明亮的现代蛋鸡舍内，白羽蛋鸡在不锈钢料槽旁采食"><figcaption>现代蛋鸡舍 · AI 场景示意</figcaption></figure>
 <h2>养殖数据不足，补栏与淘汰难把握</h2>
 <p>在缺少统一、实时的行业监测和预警时，养殖场容易跟随行情集中补栏。产能集中释放后，蛋价更容易波动。中小养殖场也缺少数据判断合适的淘汰时间，可能同时遭遇蛋价和淘鸡价格下跌。</p>
 <blockquote><p>鸣添企业介绍材料记录，<strong>2025 年有 11 个月处于持续亏损状态</strong>，全年平均利润为 <strong>−0.03 元/斤</strong>。这是材料中的统计口径。</p></blockquote>
@@ -107,7 +107,7 @@ SELECT 'industry-laying-hen-challenges', 'laying-hen-industry-challenges', '蛋�
 <p>金融机构需要核查存栏、养殖周期、料蛋比、经营流水和生物资产。生产记录、票据、货物流和资金流如果分散，机构就难以评估经营状况和还款能力。资金周转受限，也会影响设备升级和扩产安排。</p>
 <p>把生产记录、采购、品质检测和销售结算接起来，有助于让养殖决策、蛋品定价和融资审核有据可查。<a href="/solutions.html">了解鸣添 4+1 核心服务</a>。</p>
 <p><em>资料来源：《聚力新生 奔赴鸣添：一站式蛋鸡智养数字平台》2.0，第 7–10 页。</em></p>',
-       'industry-insights', '["行业观察","蛋鸡养殖"]', '/assets/news/eggs-in-nest-photo.webp', '铺有稻草的产蛋箱内摆放着不同颜色的鸡蛋',
+       'industry-insights', '["行业观察","蛋鸡养殖"]', '/assets/news/modern-layer-house.webp', '明亮的现代蛋鸡舍内，白羽蛋鸡在不锈钢料槽旁采食',
        'published', '2026-12-08', 0, 0, 0
 WHERE NOT EXISTS (SELECT 1 FROM content_seed_versions WHERE version = 2);
 
