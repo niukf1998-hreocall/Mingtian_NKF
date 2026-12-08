@@ -43,6 +43,7 @@ class ContentController {
         .addTags("h2", "h3", "blockquote", "a", "img", "figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td")
         .addAttributes("a", "href")
         .addProtocols("a", "href", "http", "https", "mailto")
+        .preserveRelativeLinks(true)
         .addEnforcedAttribute("a", "rel", "noopener noreferrer")
         .addAttributes("img", "src", "alt");
 
@@ -159,13 +160,14 @@ class ContentController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Article createArticle(@RequestBody Article body) {
-        return store.saveArticle(article(UUID.randomUUID().toString(), body), true);
+        String id = UUID.randomUUID().toString();
+        return store.saveArticle(article(id, body, "news-" + id), true);
     }
 
     @PutMapping("/admin/articles/{id}")
     @Transactional
     public Article updateArticle(@PathVariable String id, @RequestBody Article body) {
-        return store.saveArticle(article(id, body), false);
+        return store.saveArticle(article(id, body, article(id).slug()), false);
     }
 
     @DeleteMapping("/admin/articles/{id}")
@@ -209,8 +211,9 @@ class ContentController {
         store.deleteJob(id);
     }
 
-    private Article article(String id, Article body) {
-        String slug = identifier(body.slug(), 96, "文章路径");
+    private Article article(String id, Article body, String fallbackSlug) {
+        String slug = body.slug() == null || body.slug().isBlank()
+            ? fallbackSlug : identifier(body.slug(), 96, "文章路径");
         if (Set.of("featured", "recommended").contains(slug)) {
             throw invalid("该文章路径为系统保留值");
         }
@@ -240,9 +243,10 @@ class ContentController {
     }
 
     private String clean(String value, int length, String field, boolean article) {
-        Document source = Jsoup.parseBodyFragment(text(value, length, field));
+        Document source = Jsoup.parseBodyFragment(text(value, length, field), article ? "https://cms.invalid/" : "");
         Document sanitized = new Cleaner(article ? ARTICLE_MARKUP : JOB_MARKUP).clean(source);
         sanitized.outputSettings().prettyPrint(false);
+        sanitized.select("a[href^=//]").removeAttr("href");
         for (var image : sanitized.select("img")) {
             String src = MediaUrls.validate(text(image.attr("src"), 500, "正文图片路径"), jdbc);
             if (src.isEmpty()) {

@@ -70,3 +70,23 @@ UPDATE site_entries
 
 INSERT OR IGNORE INTO site_seed_versions(version) VALUES (2);
 COMMIT;
+
+-- Refresh the previous default while retaining any custom homepage banners.
+BEGIN;
+UPDATE site_entries
+   SET text = '以数字技术连接养殖、仓储与销售，让蛋鸡产业管理更智能、协同更高效'
+ WHERE kind = 'banner' AND entry_key = 'home-hero'
+   AND text IN ('把养殖记录、蛋品仓储和产销对接放在同一个平台。', '把养殖记录、蛋品仓储和产销对接放在同一个平台')
+   AND NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 3);
+INSERT OR IGNORE INTO site_seed_versions(version) VALUES (3);
+COMMIT;
+
+CREATE TABLE IF NOT EXISTS farms (
+    id TEXT PRIMARY KEY NOT NULL,
+    province_code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    location TEXT NOT NULL,
+    chicks INTEGER NOT NULL CHECK (chicks BETWEEN 0 AND 1000000000),
+    daily_eggs INTEGER NOT NULL CHECK (daily_eggs BETWEEN 0 AND 1000000000)
+);
+CREATE INDEX IF NOT EXISTS farms_province ON farms (province_code, name, id);

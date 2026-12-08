@@ -27,8 +27,7 @@ dist/
   additions.css           布局修正和后加模块，必须排在 style.css 之后
   coverage-map.css        首页产业规模地图样式，只在首页加载
   site.js                 全站交互：导航阴影、移动菜单、入场动画、页脚年份
-  coverage-data.js        首页地图的省级预览数据
-  coverage-map.js         首页地图绘制和弹层，只在首页加载
+  coverage-map.js         首页地图绘制与省级数据弹层，只在首页加载
   assets/                 图片与省级边界数据
 .prettierrc.json          统一代码格式
 .prettierignore           不格式化的文件

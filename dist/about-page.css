@@ -98,12 +98,6 @@
   font-weight: 650;
   line-height: 1.5;
 }
-.ab-stat-note {
-  margin: 16px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.7;
-}
 
 /* 双总部 */
 .ab-hq {
