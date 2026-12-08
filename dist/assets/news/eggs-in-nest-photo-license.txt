@@ -1,6 +1,6 @@
-Image: hen-outdoor-photo.webp
+Image: eggs-in-nest-photo.webp
 Author: Gunther Cox
-Original: https://github.com/gunthercox/chicken-photos/blob/9ed4b2a7a94cf74a6ea2865f180792c05fa2e794/images/2011/IMG_0565.JPG
+Original: https://github.com/gunthercox/chicken-photos/blob/9ed4b2a7a94cf74a6ea2865f180792c05fa2e794/images/eggs/IMG_0443.JPG
 
 MIT License
 
