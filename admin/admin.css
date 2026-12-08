@@ -895,3 +895,63 @@ dialog::backdrop {
 .site-context a, .editor-context a { margin-inline-start: auto; }
 .editor-context.full { grid-column: 1 / -1; border-radius: 0.5rem; }
 .table-wrap td:nth-child(3) { overflow-wrap: anywhere; }
+
+#editor.article-editor {
+  width: min(850px, calc(100% - 28px));
+}
+.editor-section-title {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.article-writing {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+.article-writing .rich-toolbar {
+  border-bottom: 1px solid var(--line);
+  padding: 9px;
+  background: #f7fafe;
+  border-radius: 9px 9px 0 0;
+}
+.article-surface {
+  min-height: 235px;
+  padding: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+.article-surface:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.article-surface:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+.article-surface h2,
+.article-surface h3 {
+  margin-block: .7em .35em;
+}
+.article-surface p,
+.article-surface figure {
+  margin-block: .6em;
+}
+.article-surface img {
+  max-width: 100%;
+  height: auto;
+}
+.article-surface a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.article-surface blockquote {
+  margin-inline: 0;
+  border-inline-start: 3px solid var(--blue);
+  padding-inline-start: 12px;
+  background: #f7fafe;
+}

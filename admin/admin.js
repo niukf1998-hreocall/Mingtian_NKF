@@ -76,7 +76,8 @@ function previewPath(key, row) {
 
 function signalChange(module) {
   try {
-    const signal = module === 'site' ? 'mingtian:site-changed' : 'mingtian:content-changed';
+    const signal = { site: 'mingtian:site-changed', farms: 'mingtian:coverage-changed' }[module]
+      || 'mingtian:content-changed';
     localStorage.setItem(signal, String(Date.now()) + Math.random());
   } catch {
     // The preview can still be opened directly when storage is unavailable.
@@ -139,10 +140,9 @@ const config = {
     columns: ['文章', '分类', '状态', '发布日期', '操作'],
     fields: [
       field('title', '文章标题', 'text', { required: true, max: 200, wide: true }),
-      field('slug', 'URL 标识', 'text', { ...slug, max: 96 }),
       field('categoryId', '分类', 'category', { required: true }),
       field('summary', '摘要', 'textarea', { max: 500, wide: true }),
-      field('content', '正文', 'rich', { max: 100000, rows: 8, wide: true }),
+      field('content', '正文', 'article-rich', { max: 100000, wide: true }),
       field('coverImage', '封面图片', 'image', { wide: true }),
       field('coverAlt', '封面替代文字', 'text', { max: 200 }),
       field('tags', '标签', 'tags', { hint: '多个标签用逗号分隔，每个最多 32 字，最多 15 个。' }),
@@ -215,6 +215,20 @@ const config = {
     singular: '图片',
     icon: '▧',
     description: '上传图片供页面、新闻和职位使用，并查看或删除素材。'
+  },
+  farms: {
+    title: '鸡场与产业地图',
+    singular: '鸡场',
+    icon: '⌖',
+    description: '维护签约鸡场。官网会按省份汇总鸡场数量、鸡苗数和日产量。',
+    columns: ['鸡场', '省份', '鸡苗数（羽）', '日产量（枚/日）', '操作'],
+    fields: [
+      field('name', '鸡场名称', 'text', { required: true, max: 120, wide: true }),
+      field('provinceCode', '所属省份', 'select', { required: true }),
+      field('location', '鸡场位置', 'text', { required: true, max: 200, hint: '填写市、区县或详细地址。' }),
+      field('chicks', '鸡苗数（羽）', 'number', { required: true, min: 0, max: 1000000000 }),
+      field('dailyEggs', '日产量（枚/日）', 'number', { required: true, min: 0, max: 1000000000 })
+    ]
   },
   inquiries: {
     title: '合作意向',
@@ -323,7 +337,7 @@ function revealWorkspace(account) {
 
 const pageState = (key) => {
   if (!pages.has(key))
-    pages.set(key, { page: 1, pageSize: 12, q: '', status: '', kind: '', categoryId: '', ...(key === 'site' ? { pageKey: 'home' } : {}) });
+    pages.set(key, { page: 1, pageSize: 12, q: '', status: '', kind: '', categoryId: '', provinceCode: '', ...(key === 'site' ? { pageKey: 'home' } : {}) });
   return pages.get(key);
 };
 
@@ -579,6 +593,16 @@ async function renderList(key) {
       placeholder: '输入关键词'
     })
   );
+  if (key === 'farms') {
+    try {
+      const provinces = await request('/farms/provinces');
+      if (!user || serial !== listRequest) return;
+      filter.append(filterControl('全部省份', 'provinceCode', provinces, state.provinceCode));
+    } catch (error) {
+      if (user && serial === listRequest) byId('workspace-body').replaceChildren(statePanel(error.message, () => renderList(key)));
+      return;
+    }
+  }
   if (module.statuses) {
     filter.append(
       filterControl(
@@ -603,7 +627,7 @@ async function renderList(key) {
   );
   function updateQuery() {
     const values = new FormData(filter);
-    for (const key of ['q', 'status', 'kind', 'categoryId'])
+    for (const key of ['q', 'status', 'kind', 'categoryId', 'provinceCode'])
       state[key] = String(values.get(key) || '').trim();
     state.page = 1;
     loadRows();
@@ -677,9 +701,9 @@ function renderRoute(focus = false) {
         button('新增导航', () => openEditor(key, null, 'nav')),
         button('新增首页 Banner', () => openEditor(key), 'primary')
       );
-    else actions.append(button('新建' + module.singular, () => openEditor(key), 'primary'));
+    else actions.append(button((key === 'farms' ? '新增' : '新建') + module.singular, () => openEditor(key), 'primary'));
   }
-  const publicPages = { articles: '/news.html', categories: '/news.html#latest-news', jobs: '/join.html#positions', inquiries: '/contact.html#cooperate' };
+  const publicPages = { articles: '/news.html', categories: '/news.html#latest-news', jobs: '/join.html#positions', inquiries: '/contact.html#cooperate', farms: '/#scale' };
   if (route === 'articles' || route === 'jobs') {
     actions.prepend(button(route === 'articles' ? '编辑公司动态页' : '编辑加入我们页', () => {
       pageState('site').pageKey = route === 'articles' ? 'news' : 'join';
@@ -781,6 +805,13 @@ function rowCells(key, row) {
         display(SITE_KIND[row.kind]),
         thumbnail(row.imageUrl) || display(row.text || row.href || row.subtitle || row.title),
         sitePage(row) === 'archive' ? '模板隐藏' : badge(row.enabled ? 'enabled' : 'disabled')
+      ];
+    case 'farms':
+      return [
+        cellTitle(row.name, row.location),
+        display(row.provinceName),
+        row.chicks.toLocaleString('zh-CN'),
+        row.dailyEggs.toLocaleString('zh-CN')
       ];
     case 'inquiries':
       return [
@@ -971,6 +1002,141 @@ function inquiryDetails(row) {
   );
 }
 
+const ARTICLE_FORMATS = new Set([
+  'p', 'br', 'h2', 'h3', 'strong', 'b', 'em', 'ul', 'ol', 'li', 'blockquote', 'a', 'img',
+  'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td'
+]);
+
+function articleLink(value) {
+  const href = value?.trim();
+  if (!href || /[\\\s]/.test(href) || href.startsWith('//')) return '';
+  try {
+    const url = new URL(href, location.origin);
+    if (!['http:', 'https:', 'mailto:'].includes(url.protocol) || url.username || url.password) return '';
+    return url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
+  } catch {
+    return '';
+  }
+}
+
+function cleanArticleMarkup(html) {
+  const source = node('template');
+  source.innerHTML = html;
+  function clean(parent) {
+    const target = document.createDocumentFragment();
+    for (const child of parent.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        target.append(document.createTextNode(child.data));
+        continue;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      let tag = child.localName;
+      if (['script', 'style', 'iframe', 'object', 'template', 'svg', 'math'].includes(tag)) continue;
+      if (tag === 'i') tag = 'em';
+      if (tag === 'div' && !child.querySelector('p,div,h2,h3,ul,ol,blockquote,figure,table')) tag = 'p';
+      if (tag === 'a') {
+        const href = articleLink(child.getAttribute('href'));
+        if (href) target.append(node('a', { href }, clean(child)));
+        else target.append(clean(child));
+      } else if (tag === 'img') {
+        const src = imageUrl(child.getAttribute('src'));
+        if (src) {
+          const url = new URL(src);
+          target.append(node('img', { src: url.pathname + url.search, alt: child.getAttribute('alt') || '' }));
+        }
+      } else if (ARTICLE_FORMATS.has(tag)) {
+        target.append(node(tag, {}, clean(child)));
+      } else {
+        target.append(clean(child));
+      }
+    }
+    return target;
+  }
+  return node('div', {}, clean(source.content)).innerHTML;
+}
+
+function makeArticleEditor(wrap, id, spec, value) {
+  const surface = node('div', {
+    id, class: 'article-surface', contenteditable: 'true', role: 'textbox', 'aria-label': spec.label,
+    'aria-multiline': 'true', 'aria-describedby': id + '-writing', 'data-placeholder': '在此撰写新闻正文…'
+  });
+  surface.innerHTML = cleanArticleMarkup(value);
+  let remembered;
+
+  function remember() {
+    const selection = window.getSelection();
+    if (selection.rangeCount && surface.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+      remembered = selection.getRangeAt(0).cloneRange();
+    }
+  }
+  function restore() {
+    surface.focus();
+    if (remembered && surface.contains(remembered.commonAncestorContainer)) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(remembered);
+    }
+  }
+  function command(name, argument) {
+    restore();
+    document.execCommand(name, false, argument);
+    remember();
+  }
+
+  for (const type of ['input', 'keyup', 'mouseup', 'focusout']) surface.addEventListener(type, remember);
+  surface.addEventListener('paste', (event) => {
+    event.preventDefault();
+    remember();
+    const html = event.clipboardData.getData('text/html');
+    if (html) command('insertHTML', cleanArticleMarkup(html));
+    else command('insertText', event.clipboardData.getData('text/plain'));
+  });
+  surface.addEventListener('drop', (event) => event.preventDefault());
+
+  const tools = [
+    ['段落', () => command('formatBlock', 'p')],
+    ['小标题', () => command('formatBlock', 'h2')],
+    ['加粗', () => command('bold')],
+    ['斜体', () => command('italic')],
+    ['项目列表', () => command('insertUnorderedList')],
+    ['编号列表', () => command('insertOrderedList')],
+    ['引用', () => command('formatBlock', 'blockquote')],
+    ['插入链接', () => {
+      remember();
+      const value = window.prompt('输入链接地址（https://… 或站内路径）');
+      if (!value) return;
+      const href = articleLink(value);
+      if (!href) {
+        feedback('editor-error', '请输入有效的链接地址。');
+        return;
+      }
+      if (remembered && !remembered.collapsed) command('createLink', href);
+      else command('insertHTML', node('a', { href }, value.trim()).outerHTML);
+    }],
+    ['插入图片', () => {
+      remember();
+      openPicker((item) => {
+        const src = imageUrl(item.url);
+        if (src) command('insertHTML', node('img', { src, alt: item.originalName || '正文配图' }).outerHTML);
+      });
+    }],
+    ['撤销', () => command('undo')]
+  ];
+  const toolbar = node('div', { class: 'rich-toolbar', role: 'group', 'aria-label': '正文格式' },
+    ...tools.map(([label, action]) => {
+      const control = button(label, action);
+      control.addEventListener('mousedown', (event) => event.preventDefault());
+      return control;
+    }));
+  wrap.append(node('small', { id: id + '-writing' }, '选中文字后，可直接应用工具栏格式。'),
+    node('div', { class: 'article-writing' }, toolbar, surface));
+  return { wrap, read() {
+    const result = cleanArticleMarkup(surface.innerHTML);
+    if (result.length > spec.max) throw new Error('正文内容过长，请精简后再保存。');
+    return result;
+  } };
+}
+
 function makeRichInput(input) {
   const edit = [
     ['段落', '<p>', '</p>'],
@@ -1017,6 +1183,7 @@ function editorInput(spec, row) {
     wrap.append(control, labelNode);
   } else {
     wrap.append(labelNode);
+    if (type === 'article-rich') return makeArticleEditor(wrap, id, spec, value);
     if (type === 'select')
       control = node('select', { ...props, disabled: lock }, ...selectOptions(spec.options, value));
     else if (type === 'textarea' || type === 'rich') {
@@ -1050,7 +1217,9 @@ function editorInput(spec, row) {
         ...props,
         type: inputType,
         value: inputValue,
-        maxlength: spec.max,
+        maxlength: type === 'number' ? null : spec.max,
+        min: type === 'number' ? spec.min : null,
+        max: type === 'number' ? spec.max : null,
         pattern: spec.pattern,
         readonly: lock,
         step: type === 'number' ? 1 : null
@@ -1076,6 +1245,7 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
   if (byId('editor').open) return;
   const module = config[key];
   const fields = key === 'site' ? siteEditorFields(row, newSiteKind) : module.fields;
+  byId('editor').classList.toggle('article-editor', key === 'articles');
   const editor = byId('editor-fields');
   const current = { key, row, read: {} };
   editorState = current;
@@ -1089,13 +1259,14 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
         : '新增首页 Banner'
       : '新建' + module.singular;
   byId('editor-title').textContent = key === 'site' && row ? (row.title || row.key) : title;
-  byId('editor-submit').textContent = key === 'site' ? '保存配置' : '保存';
+  byId('editor-submit').textContent = key === 'site' ? '保存配置' : key === 'articles' ? '保存文章' : '保存';
   byId('editor-submit').disabled = true;
   feedback('editor-error');
   editor.replaceChildren(statePanel('正在准备表单…'));
   byId('editor').showModal();
   try {
     const categories = key === 'articles' ? await loadCategories() : null;
+    const provinces = key === 'farms' ? await request('/farms/provinces') : null;
     if (editorState !== current || !byId('editor').open) return;
     if (categories && !Object.keys(categories).length) {
       throw new Error('请先在新闻分类中新建分类，再编辑文章。');
@@ -1104,8 +1275,14 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       if (spec.name === 'categoryId') {
         spec = { ...spec, type: 'select', options: categories };
       }
+      if (spec.name === 'provinceCode') {
+        spec = { ...spec, options: { '': '请选择省份', ...provinces }, default: pageState(key).provinceCode };
+      }
       const { wrap, read } = editorInput(spec, row);
       current.read[spec.name] = read;
+      if (key === 'articles' && spec.name === 'coverImage') {
+        return [node('h3', { class: 'editor-section-title' }, '封面和发布设置'), wrap];
+      }
       return wrap;
     });
     let guidance = null;
@@ -1120,7 +1297,7 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       guidance = node('div', { class: 'editor-context full' }, node('strong', {}, SITE_PAGES[page]),
         node('span', {}, notice), row && previewPath(key, row) ? previewLink(previewPath(key, row), '定位前台 ↗') : null);
     }
-    editor.replaceChildren(guidance || '', ...(key === 'inquiries' ? [inquiryDetails(row)] : []), ...inputs);
+    editor.replaceChildren(guidance || '', ...(key === 'inquiries' ? [inquiryDetails(row)] : []), ...inputs.flat());
     byId('editor-submit').disabled = false;
     editor.querySelector('input:not([readonly]), select:not([disabled]), textarea')?.focus();
   } catch (error) {
@@ -1230,8 +1407,8 @@ async function pickerRows() {
     if (pickerState !== state || revision !== state.revision || !byId('media-picker').open) return;
     const media = data.items.length
       ? renderMedia(data.items, (item) => {
-          state.onSelect(item);
           byId('media-picker').close();
+          state.onSelect(item);
         })
       : statePanel('没有符合条件的图片。可以返回表单上传。');
     results.replaceChildren(
@@ -1248,6 +1425,7 @@ async function pickerRows() {
 }
 
 function openUpload() {
+  byId('editor').classList.remove('article-editor');
   const upload = fileControl({ id: 'standalone-file', required: true });
   const preview = node('img', { alt: '待上传图片预览', class: 'image-preview', hidden: true });
   const state = { key: 'media', upload, previewUrl: '' };

@@ -241,11 +241,6 @@
   line-height: 1.6;
 }
 
-.scene-caption p {
-  margin: 0 0 24px;
-  color: var(--muted);
-  font-size: 13px;
-}
 .eco-flow-line span {
   color: var(--action);
 }

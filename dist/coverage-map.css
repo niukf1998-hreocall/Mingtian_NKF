@@ -126,6 +126,9 @@
   box-shadow: 0 12px 31px #1a507334;
   color: #183451;
 }
+.coverage-popup[data-mode="hover"] {
+  pointer-events: none;
+}
 .coverage-popup-head {
   display: flex;
   align-items: center;
@@ -147,14 +150,6 @@
   color: #1b5a95;
   font-size: 19px;
   line-height: 1;
-}
-.coverage-popup-status {
-  margin: 3px 0 5px;
-  color: #725423;
-  font-size: 13px;
-}
-.coverage-popup-status:empty {
-  display: none;
 }
 .coverage-popup dl {
   margin: 5px 0 0;
