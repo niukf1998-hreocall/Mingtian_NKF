@@ -28,22 +28,55 @@
   scroll-margin-top: calc(var(--header) + 16px);
 }
 .sp-index {
-  padding-bottom: 28px;
+  background: linear-gradient(180deg, #fff 0%, #f5faff 100%);
 }
 .sp-index-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px 36px;
-  margin-top: 28px;
+  gap: clamp(12px, 1.8vw, 24px);
+  margin-top: clamp(18px, 2.6vw, 34px);
+}
+.sp-index-grid .sp-anchor {
+  padding: clamp(16px, 2.4vw, 30px);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px #174b7d0a;
+}
+.sp-index-grid .sp-anchor:target {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px #dcefff;
 }
 .sp-index-grid h3 {
-  font-size: 18px;
+  font-size: clamp(18px, 2vw, 23px);
 }
-.sp-index-grid p {
-  margin: 8px 0 0;
+.sp-index-grid ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-inline-start: 1.15em;
   color: var(--body);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: clamp(14px, 1.2vw, 16px);
+  line-height: 1.65;
+}
+.sp-index-grid li::marker {
+  color: var(--blue);
+}
+.sp-index-grid li strong {
+  color: var(--ink);
+  margin-inline-end: .5em;
+}
+@media (min-width: 761px) {
+  .sp-index-grid .sp-anchor:last-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(175px, .35fr) 1fr;
+    align-items: start;
+    gap: 22px;
+  }
+  .sp-index-grid .sp-anchor:last-child ul {
+    margin-top: 0;
+  }
 }
 
 /* 核心竞争优势 */
