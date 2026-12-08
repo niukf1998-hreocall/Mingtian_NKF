@@ -583,7 +583,8 @@ body > main {
 }
 .service-row strong,
 .service-row small {
-  white-space: nowrap;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .service-row strong {
   font-size: 15px;

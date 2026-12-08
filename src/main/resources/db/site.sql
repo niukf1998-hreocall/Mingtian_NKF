@@ -37,3 +37,36 @@ CREATE TABLE IF NOT EXISTS inquiries (
 
 CREATE INDEX IF NOT EXISTS inquiries_created_at ON inquiries (created_at DESC);
 CREATE INDEX IF NOT EXISTS inquiries_status_created_at ON inquiries (status, created_at DESC);
+
+-- Refresh only values that still match the original service defaults.
+BEGIN;
+WITH revised(entry_key, old_title, new_title, old_text, new_text) AS (VALUES
+    ('home-warehouse-copy', '智能数字蛋仓', '智能硬件服务', '数字仓储，强化品质管理', '智能蛋仓、AI 数蛋器、智慧养殖机器人'),
+    ('home-warehouse', '首页 · 智能数字蛋仓', '首页 · 智能硬件服务', '', ''),
+    ('home-farming-copy', 'AI 养殖大脑', '养殖大脑服务', '数据驱动，辅助养殖管理', '养殖问问、专家咨询与生产研判'),
+    ('home-farming', '首页 · AI 养殖大脑', '首页 · 养殖大脑服务', '', ''),
+    ('home-procurement-copy', '原料集采', '生态集采服务', '集中采购，优化供应成本', '饲料、鸡苗和动保用品规模化采购'),
+    ('home-procurement', '首页 · 原料集采', '首页 · 生态集采服务', '', ''),
+    ('home-distribution-copy', '渠道跑店', '销售兜底服务', '连接产销，拓展销售渠道', '智能仓收购与自有渠道销售'),
+    ('home-distribution', '首页 · 渠道跑店', '首页 · 销售兜底服务', '', ''),
+    ('home-finance-copy', '供应链金融赋能', '供应链金融服务', '产业协同，支持资金周转', '对接银行授信、保理与担保'),
+    ('home-finance', '首页 · 供应链金融赋能', '首页 · 供应链金融服务', '', ''),
+    ('home-services-copy', '首页数字服务文案', '首页数字服务文案', '按养殖场的实际需要，从采购、生产管理、仓储和销售等环节选择服务。', '围绕蛋鸡养殖场的生产、采购、销售和资金周转，提供智能硬件、养殖大脑、生态集采、销售兜底与供应链金融五项服务。')
+)
+UPDATE site_entries AS entry
+   SET title = CASE WHEN entry.title = revised.old_title THEN revised.new_title ELSE entry.title END,
+       text = CASE WHEN entry.text = revised.old_text THEN revised.new_text ELSE entry.text END
+  FROM revised
+ WHERE entry.entry_key = revised.entry_key
+   AND entry.kind = CASE WHEN revised.entry_key LIKE '%-copy' THEN 'text' ELSE 'image' END
+   AND NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 2);
+
+UPDATE site_entries
+   SET image_url = '/assets/services/core-service-ecosystem.webp',
+       image_alt = CASE WHEN image_alt = '4+1 数字服务生态，鸣鸣与五项服务能力' THEN '4+1 核心服务示意图，包含智能硬件、养殖大脑、生态集采、销售兜底和供应链金融' ELSE image_alt END
+ WHERE kind = 'image' AND entry_key = 'home-services'
+   AND image_url = '/assets/services/service-ecosystem.png'
+   AND NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 2);
+
+INSERT OR IGNORE INTO site_seed_versions(version) VALUES (2);
+COMMIT;
