@@ -132,12 +132,12 @@ const config = {
     description: '查看官网内容和发布情况。'
   },
   articles: {
-    title: '新闻文章',
+    title: '公司动态',
     singular: '文章',
     icon: '≡',
     description: '编辑文章、组织分类并设置发布日期或推荐标记。',
     statuses: ['draft', 'published', 'offline'],
-    columns: ['文章', '分类', '状态', '发布日期', '操作'],
+    columns: ['文章', '分类', '状态', '发布日期', '展示标记', '操作'],
     fields: [
       field('title', '文章标题', 'text', { required: true, max: 200, wide: true }),
       field('categoryId', '分类', 'category', { required: true }),
@@ -153,7 +153,9 @@ const config = {
       field('publishedAt', '发布日期', 'date', {
         hint: '设置将来日期可定时发布，留空时发布当天生效。'
       }),
-      field('isFeatured', '设为新闻页精选', 'checkbox'),
+      field('isFeatured', '设为新闻页精选', 'checkbox', {
+        hint: '仅可设置一篇。保存后自动替换原精选，文章公开后才在官网展示。'
+      }),
       field('isRecommended', '推荐到首页', 'checkbox', { hint: '需同时在「站点配置 → 首页」启用推荐动态区块。' }),
       field('isPinned', '在新闻列表置顶', 'checkbox')
     ]
@@ -355,10 +357,10 @@ function selectOptions(options, chosen) {
 }
 
 function renderNavigation() {
-  const links = Object.entries(config).map(([key, entry]) =>
+  const links = Object.entries(config).filter(([key]) => key !== 'categories').map(([key, entry]) =>
     node(
       'a',
-      { href: '#' + key, class: 'nav-link', 'aria-current': key === route ? 'page' : null },
+      { href: '#' + key, class: 'nav-link', 'aria-current': (key === route || (key === 'articles' && route === 'categories')) ? 'page' : null },
       node('span', { class: 'nav-icon', 'aria-hidden': 'true' }, entry.icon),
       entry.title
     )
@@ -429,12 +431,11 @@ async function showOverview() {
     const values = await request('/overview');
     if (!user || current !== listRequest) return;
     const metrics = [
-      ['articles', '新闻文章', '已发布 ' + (values.publishedArticles ?? 0) + ' 篇'],
+      ['articles', '公司动态', '已发布 ' + (values.publishedArticles ?? 0) + ' 篇 · ' + (values.categories ?? 0) + ' 个分类'],
       ['jobs', '招聘职位', '招聘中 ' + (values.openJobs ?? 0) + ' 个'],
       ['inquiries', '合作意向', ''],
       ['site', '站点配置', ''],
-      ['media', '媒体素材', ''],
-      ['categories', '新闻分类', '']
+      ['media', '媒体素材', '']
     ];
     const hero = node(
       'section',
@@ -640,7 +641,13 @@ async function renderList(key) {
     if (event.target.tagName === 'SELECT') updateQuery();
   });
   const results = node('div', { 'aria-live': 'polite' });
-  byId('workspace-body').replaceChildren(node('section', { class: 'list-panel' }, filter, results));
+  const newsTabs = ['articles', 'categories'].includes(key)
+    ? node('nav', { class: 'news-admin-tabs', 'aria-label': '公司动态管理' },
+        ...[['articles', '文章管理'], ['categories', '分类管理']].map(([view, label]) => node('a', {
+          href: '#' + view, class: 'button', 'aria-current': key === view ? 'page' : null
+        }, label)))
+    : null;
+  byId('workspace-body').replaceChildren(node('section', { class: 'list-panel' }, newsTabs, filter, results));
   let revision = 0;
   async function loadRows() {
     const version = ++revision;
@@ -689,7 +696,7 @@ function renderRoute(focus = false) {
   route = Object.hasOwn(config, hash) ? hash : 'overview';
   renderNavigation();
   const module = config[route];
-  byId('workspace-title').textContent = module.title;
+  byId('workspace-title').textContent = route === 'categories' ? config.articles.title : module.title;
   byId('workspace-description').textContent = module.description;
   const actions = byId('workspace-actions');
   actions.replaceChildren();
@@ -704,9 +711,9 @@ function renderRoute(focus = false) {
     else actions.append(button((key === 'farms' ? '新增' : '新建') + module.singular, () => openEditor(key), 'primary'));
   }
   const publicPages = { articles: '/news.html', categories: '/news.html#latest-news', jobs: '/join.html#positions', inquiries: '/contact.html#cooperate', farms: '/#scale' };
-  if (route === 'articles' || route === 'jobs') {
-    actions.prepend(button(route === 'articles' ? '编辑公司动态页' : '编辑加入我们页', () => {
-      pageState('site').pageKey = route === 'articles' ? 'news' : 'join';
+  if (route === 'jobs') {
+    actions.prepend(button('编辑加入我们页', () => {
+      pageState('site').pageKey = 'join';
       location.hash = 'site';
     }));
   }
@@ -780,6 +787,10 @@ function rowActions(key, row) {
   return result;
 }
 
+function newsFlag(kind, icon, label) {
+  return node('span', { class: 'news-row-flag ' + kind }, node('span', { 'aria-hidden': 'true' }, icon), label);
+}
+
 function rowCells(key, row) {
   switch (key) {
     case 'articles':
@@ -788,9 +799,11 @@ function rowCells(key, row) {
         display(row.categoryName || row.categoryId),
         publicationStatus(row),
         display(row.publishedAt),
-        [row.isFeatured && '精选', row.isPinned && '置顶', row.isRecommended && '首页']
-          .filter(Boolean)
-          .join(' · ') || '—'
+        node('span', { class: 'news-row-flags' },
+          row.isFeatured ? newsFlag('featured', '★', '精选') : null,
+          row.isRecommended ? newsFlag('recommended', '⌂', '首页推荐') : null,
+          row.isPinned ? newsFlag('pinned', '↑', '置顶') : null,
+          !row.isFeatured && !row.isRecommended && !row.isPinned ? '—' : null)
       ];
     case 'categories':
       return [cellTitle(row.name, row.id), String(row.sortOrder ?? 0)];
@@ -829,8 +842,7 @@ function rowCells(key, row) {
 }
 
 function renderTable(key, items) {
-  const columns = [...config[key].columns];
-  if (key === 'articles') columns.splice(columns.length - 1, 0, '展示');
+  const { columns } = config[key];
   const table = node(
     'table',
     {},
@@ -1155,7 +1167,7 @@ function makeVisualEditor(wrap, id, spec, value) {
         ...JOB_TEMPLATES[spec.name].map((line) => node('li', {}, line))).outerHTML)]
     ]),
     ['撤销', () => command('undo')],
-    ...(job ? [['重做', () => command('redo')]] : [])
+    ['重做', () => command('redo')]
   ];
   const toolbar = node('div', { class: 'rich-toolbar', role: 'group', 'aria-label': '正文格式' },
     ...tools.map(([label, action]) => {
@@ -1170,13 +1182,11 @@ function makeVisualEditor(wrap, id, spec, value) {
   const hint = node('small', { id: id + '-writing' },
     job ? '可直接粘贴文档，保留标题、列表及基础格式。' : '选中文字后，可直接应用工具栏格式。');
   wrap.append(hint, node('div', { class: 'article-writing' }, toolbar, surface));
-  if (job) {
-    const count = node('small', { class: 'job-character-count' });
-    const update = () => { count.textContent = Array.from(surface.textContent.trim()).length + ' 字'; };
-    surface.addEventListener('input', update);
-    wrap.append(count);
-    update();
-  }
+  const count = node('small', { class: 'content-character-count' });
+  const updateCount = () => { count.textContent = Array.from(surface.textContent.trim()).length + ' 字'; };
+  surface.addEventListener('input', updateCount);
+  wrap.append(count);
+  updateCount();
   return { wrap, read() {
     const result = cleanArticleMarkup(surface.innerHTML, job);
     if (result.length > spec.max) {
@@ -1292,25 +1302,19 @@ function editorInput(spec, row) {
   return { wrap, read };
 }
 
-function mountJobEditor(editor, current, fields) {
-  const groups = [
-    ['基础信息', ['title', 'departmentName', 'location', 'employmentType', 'experience', 'education', 'salary']],
-    ['职位描述', ['responsibilities', 'requirements', 'bonus', 'benefits']],
-    ['发布设置', ['status', 'publishedAt', 'coverImage', 'recruitmentEmail', 'sortOrder']]
-  ];
-  const descriptions = [
-    '填写候选人在职位列表中最先看到的信息。',
-    '直接输入或粘贴已有的职位描述，并用工具栏调整格式。',
-    '设置职位何时公开、如何接收简历及在列表中的位置。'
-  ];
+function mountContentEditor(editor, current, fields, groups, descriptions, renderContent) {
+  const article = current.key === 'articles';
   const submit = byId('editor-submit');
-  const draft = node('button', { type: 'submit', class: 'button secondary', value: 'draft', id: 'job-draft-submit' }, '保存草稿');
+  const draft = node('button', { type: 'submit', class: 'button secondary', value: 'draft', id: 'content-draft-submit' }, '保存草稿');
   submit.before(draft);
-  const badge = node('span', { class: 'job-editor-badge' });
-  const preview = node('aside', { class: 'job-preview', 'aria-label': '职位实时预览' });
-  const previewCard = node('div', { class: 'job-preview-card' });
+  const badge = node('span', { class: 'content-editor-badge' });
+  const preview = node('aside', { class: 'content-preview', 'aria-label': article ? '文章实时预览' : '职位实时预览' });
+  const previewCard = node('div', { class: 'content-preview-card' });
   preview.append(node('h3', {}, '前台实时预览'), previewCard);
-  const workspace = node('div', { class: 'job-editor-workspace full' });
+  preview.addEventListener('click', (event) => {
+    if (event.target.closest('a')) event.preventDefault();
+  });
+  const workspace = node('div', { class: 'content-editor-workspace full' });
   const compactView = window.matchMedia('(max-width: 780px)');
   function setPreview(visible) {
     preview.hidden = !visible;
@@ -1325,13 +1329,13 @@ function mountJobEditor(editor, current, fields) {
   setPreview(!compactView.matches);
 
   const panels = groups.map(([label, names], index) => node('section', {
-    class: 'job-editor-panel', id: 'job-panel-' + index, 'aria-labelledby': 'job-tab-' + index,
+    class: 'content-editor-panel', id: 'content-panel-' + index, 'aria-labelledby': 'content-tab-' + index,
     role: 'tabpanel', hidden: index !== 0
-  }, node('h3', {}, label), node('p', { class: 'job-editor-hint' }, descriptions[index]),
-  node('div', { class: 'form-grid job-editor-grid' }, ...names.map((name) => fields[name]))));
+  }, node('h3', {}, label), node('p', { class: 'content-editor-hint' }, descriptions[index]),
+  node('div', { class: 'form-grid content-editor-grid' }, ...names.map((name) => fields[name]))));
   const tabs = groups.map(([label], index) => {
     const control = button(label, () => selectPanel(index));
-    control.id = 'job-tab-' + index;
+    control.id = 'content-tab-' + index;
     control.setAttribute('role', 'tab');
     control.setAttribute('aria-controls', panels[index].id);
     return control;
@@ -1344,7 +1348,7 @@ function mountJobEditor(editor, current, fields) {
       tabs[panelIndex].tabIndex = active ? 0 : -1;
     });
   }
-  const tablist = node('div', { class: 'job-editor-tabs', role: 'tablist', 'aria-label': '职位编辑步骤' }, ...tabs);
+  const tablist = node('div', { class: 'content-editor-tabs', role: 'tablist', 'aria-label': article ? '文章编辑步骤' : '职位编辑步骤' }, ...tabs);
   tablist.addEventListener('keydown', (event) => {
     const index = tabs.indexOf(event.target);
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -1356,54 +1360,21 @@ function mountJobEditor(editor, current, fields) {
     tabs[next].focus();
   });
   selectPanel(0);
-  workspace.append(node('div', { class: 'job-editor-main' }, tablist, ...panels), preview);
-  editor.replaceChildren(node('div', { class: 'job-editor-toolbar full' }, badge, toggle), workspace);
+  workspace.append(node('div', { class: 'content-editor-main' }, tablist, ...panels), preview);
+  editor.replaceChildren(node('div', { class: 'content-editor-toolbar full' }, badge, toggle), workspace);
 
-  const suggestions = {
-    employmentType: ['全职', '兼职', '实习', '远程'],
-    experience: ['经验不限', '1–3 年', '3–5 年', '5 年以上'],
-    education: ['学历不限', '大专', '本科', '硕士', '博士']
-  };
-  for (const [name, values] of Object.entries(suggestions)) {
-    const listId = 'job-suggestions-' + name;
-    byId('edit-' + name).setAttribute('list', listId);
-    fields[name].append(node('datalist', { id: listId }, ...values.map((value) => node('option', { value }))));
-  }
-  const salary = byId('edit-salary');
-  salary.placeholder = '例如 8–12K / 月';
-  fields.salary.append(node('div', { class: 'job-salary-choices', 'aria-label': '常用薪资' },
-    ...['面议', '6–10K / 月', '10–15K / 月', '15–25K / 月'].map((value) => button(value, () => {
-      salary.value = value;
-      salary.dispatchEvent(new Event('input', { bubbles: true }));
-      salary.focus();
-    }))));
-  const labels = {
-    location: '工作地点', departmentName: '所属部门', employmentType: '工作性质', education: '学历要求',
-    experience: '工作经验', salary: '薪资范围', publishedAt: '发布时间'
-  };
-  const sections = { responsibilities: '岗位职责', requirements: '任职要求', bonus: '加分项', benefits: '福利待遇' };
   function renderPreview() {
     const title = current.read.title();
     const status = current.read.status();
-    byId('editor-title').textContent = title || (current.row ? '编辑职位' : '新建职位');
-    badge.textContent = { draft: '草稿', open: '招聘中', closed: '已结束' }[status];
+    const label = article ? '文章' : '职位';
+    byId('editor-title').textContent = title || ((current.row ? '编辑' : '新建') + label);
+    badge.textContent = { draft: '草稿', published: '已发布', offline: '已下架', open: '招聘中', closed: '已结束' }[status];
     badge.dataset.status = status;
-    submit.textContent = { draft: '保存草稿', open: '保存并发布', closed: '保存并结束招聘' }[status];
+    if (!current.saving) submit.textContent = {
+      draft: '保存草稿', published: '保存并发布', offline: '保存并下架', open: '保存并发布', closed: '保存并结束招聘'
+    }[status];
     draft.hidden = status === 'draft';
-    const facts = Object.entries(labels).flatMap(([key, label]) => {
-      const value = current.read[key]();
-      return value ? [node('div', {}, node('dt', {}, label), node('dd', {}, value))] : [];
-    });
-    const header = node('header', { class: 'job-preview-heading' }, node('h4', {}, title || '职位名称'),
-      facts.length ? node('dl', {}, ...facts) : node('p', {}, '填写职位信息后将在这里显示。'));
-    const cover = imageUrl(current.read.coverImage());
-    if (cover) header.append(node('img', { class: 'job-preview-cover', src: cover, alt: '' }));
-    const blocks = Object.entries(sections).flatMap(([name, label]) => {
-      const body = node('div', { class: 'job-preview-rich' });
-      body.innerHTML = cleanArticleMarkup(byId('edit-' + name).innerHTML, true);
-      return body.textContent.trim() ? [node('section', {}, node('h5', {}, label), body)] : [];
-    });
-    previewCard.replaceChildren(header, ...blocks);
+    renderContent(previewCard, title);
   }
   let frame;
   function update(event) {
@@ -1429,12 +1400,93 @@ function mountJobEditor(editor, current, fields) {
   renderPreview();
 }
 
+function mountJobEditor(editor, current, fields) {
+  const groups = [
+    ['基础信息', ['title', 'departmentName', 'location', 'employmentType', 'experience', 'education', 'salary']],
+    ['职位描述', ['responsibilities', 'requirements', 'bonus', 'benefits']],
+    ['发布设置', ['status', 'publishedAt', 'coverImage', 'recruitmentEmail', 'sortOrder']]
+  ];
+  const descriptions = [
+    '填写候选人在职位列表中最先看到的信息。',
+    '直接输入或粘贴已有的职位描述，并用工具栏调整格式。',
+    '设置职位何时公开、如何接收简历及在列表中的位置。'
+  ];
+  const labels = {
+    location: '工作地点', departmentName: '所属部门', employmentType: '工作性质', education: '学历要求',
+    experience: '工作经验', salary: '薪资范围', publishedAt: '发布时间'
+  };
+  const sections = { responsibilities: '岗位职责', requirements: '任职要求', bonus: '加分项', benefits: '福利待遇' };
+  mountContentEditor(editor, current, fields, groups, descriptions, (previewCard, title) => {
+    const facts = Object.entries(labels).flatMap(([key, label]) => {
+      const value = current.read[key]();
+      return value ? [node('div', {}, node('dt', {}, label), node('dd', {}, value))] : [];
+    });
+    const header = node('header', { class: 'content-preview-heading' }, node('h4', {}, title || '职位名称'),
+      facts.length ? node('dl', {}, ...facts) : node('p', {}, '填写职位信息后将在这里显示。'));
+    const cover = imageUrl(current.read.coverImage());
+    if (cover) header.append(node('img', { class: 'content-preview-cover', src: cover, alt: '' }));
+    const blocks = Object.entries(sections).flatMap(([name, label]) => {
+      const body = node('div', { class: 'content-preview-rich' });
+      body.innerHTML = cleanArticleMarkup(byId('edit-' + name).innerHTML, true);
+      return body.textContent.trim() ? [node('section', {}, node('h5', {}, label), body)] : [];
+    });
+    previewCard.replaceChildren(header, ...blocks);
+  });
+  const suggestions = {
+    employmentType: ['全职', '兼职', '实习', '远程'],
+    experience: ['经验不限', '1–3 年', '3–5 年', '5 年以上'],
+    education: ['学历不限', '大专', '本科', '硕士', '博士']
+  };
+  for (const [name, values] of Object.entries(suggestions)) {
+    const listId = 'job-suggestions-' + name;
+    byId('edit-' + name).setAttribute('list', listId);
+    fields[name].append(node('datalist', { id: listId }, ...values.map((value) => node('option', { value }))));
+  }
+  const salary = byId('edit-salary');
+  salary.placeholder = '例如 8–12K / 月';
+  fields.salary.append(node('div', { class: 'job-salary-choices', 'aria-label': '常用薪资' },
+    ...['面议', '6–10K / 月', '10–15K / 月', '15–25K / 月'].map((value) => button(value, () => {
+      salary.value = value;
+      salary.dispatchEvent(new Event('input', { bubbles: true }));
+      salary.focus();
+    }))));
+}
+
+function mountArticleEditor(editor, current, fields) {
+  const groups = [
+    ['基础信息', ['title', 'categoryId', 'summary', 'tags']],
+    ['正文与封面', ['content', 'coverImage', 'coverAlt']],
+    ['发布设置', ['status', 'publishedAt', 'isFeatured', 'isRecommended', 'isPinned']]
+  ];
+  const descriptions = [
+    '填写读者在公司动态列表中看到的标题、分类和摘要。',
+    '可粘贴已有文稿，用工具栏排版并从媒体库选择图片。',
+    '设置发布时间和展示位置，新闻页只展示一篇精选。'
+  ];
+  mountContentEditor(editor, current, fields, groups, descriptions, (previewCard, title) => {
+    const category = byId('edit-categoryId').selectedOptions[0]?.textContent;
+    const cover = imageUrl(current.read.coverImage());
+    const summary = current.read.summary();
+    const body = node('section', { class: 'content-preview-rich news-preview-body' });
+    body.innerHTML = cleanArticleMarkup(byId('edit-content').innerHTML);
+    previewCard.replaceChildren(
+      node('header', { class: 'content-preview-heading' },
+        node('p', { class: 'news-preview-meta' }, [category, current.read.publishedAt()].filter(Boolean).join(' · ')),
+        node('h4', {}, title || '文章标题'),
+        summary ? node('p', {}, summary) : null),
+      ...(cover ? [node('img', { class: 'news-preview-cover', src: cover, alt: current.read.coverAlt() || '' })] : []),
+      body
+    );
+  });
+}
+
+const usesContentEditor = (key) => key === 'jobs' || key === 'articles';
+
 async function openEditor(key, row = null, newSiteKind = 'banner') {
   if (byId('editor').open) return;
   const module = config[key];
   const fields = key === 'site' ? siteEditorFields(row, newSiteKind) : module.fields;
-  byId('editor').classList.toggle('article-editor', key === 'articles');
-  byId('editor').classList.toggle('job-editor', key === 'jobs');
+  byId('editor').classList.toggle('content-editor', usesContentEditor(key));
   const editor = byId('editor-fields');
   const current = { key, row, read: {} };
   editorState = current;
@@ -1458,7 +1510,7 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
     const provinces = key === 'farms' ? await request('/farms/provinces') : null;
     if (editorState !== current || !byId('editor').open) return;
     if (categories && !Object.keys(categories).length) {
-      throw new Error('请先在新闻分类中新建分类，再编辑文章。');
+      throw new Error('请先在「公司动态 → 分类管理」新建分类，再编辑文章。');
     }
     const namedInputs = {};
     const inputs = fields.map((spec) => {
@@ -1471,9 +1523,6 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       const { wrap, read } = editorInput(spec, row);
       current.read[spec.name] = read;
       namedInputs[spec.name] = wrap;
-      if (key === 'articles' && spec.name === 'coverImage') {
-        return [node('h3', { class: 'editor-section-title' }, '封面和发布设置'), wrap];
-      }
       return wrap;
     });
     let guidance = null;
@@ -1490,6 +1539,7 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
         node('span', {}, notice), row && previewPath(key, row) ? previewLink(previewPath(key, row), '定位前台 ↗') : null);
     }
     if (key === 'jobs') mountJobEditor(editor, current, namedInputs);
+    else if (key === 'articles') mountArticleEditor(editor, current, namedInputs);
     else editor.replaceChildren(guidance || '', ...(key === 'inquiries' ? [inquiryDetails(row)] : []), ...inputs.flat());
     byId('editor-submit').disabled = false;
     editor.querySelector('input:not([readonly]), select:not([disabled]), textarea')?.focus();
@@ -1619,7 +1669,7 @@ async function pickerRows() {
 
 function openAboutVideo() {
   const dialog = byId('editor');
-  dialog.classList.remove('article-editor', 'job-editor');
+  dialog.classList.remove('content-editor');
   const upload = node('input', { id: 'about-video-file', type: 'file', accept: 'video/mp4,.mp4', required: true });
   editorState = { key: 'aboutVideo', upload };
   byId('editor-title').textContent = '更换企业简介视频';
@@ -1636,7 +1686,7 @@ function openAboutVideo() {
 }
 
 function openUpload() {
-  byId('editor').classList.remove('article-editor', 'job-editor');
+  byId('editor').classList.remove('content-editor');
   const upload = fileControl({ id: 'standalone-file', required: true });
   const preview = node('img', { alt: '待上传图片预览', class: 'image-preview', hidden: true });
   const state = { key: 'media', upload, previewUrl: '' };
@@ -1676,7 +1726,7 @@ byId('editor-form').addEventListener('submit', async (event) => {
   const { key, row, read } = current;
   const submit = byId('editor-submit');
   const initialLabel = submit.textContent;
-  const draft = byId('job-draft-submit');
+  const draft = byId('content-draft-submit');
   current.saving = true;
   submit.disabled = true;
   if (draft) {
@@ -1699,7 +1749,7 @@ byId('editor-form').addEventListener('submit', async (event) => {
     } else {
       const body = row && key === 'site' ? recordPayload(key, row) : {};
       for (const [name, value] of Object.entries(read)) body[name] = value();
-      if (key === 'jobs' && event.submitter === draft) body.status = 'draft';
+      if (draft && event.submitter === draft) body.status = 'draft';
       const path = '/' + key + (row ? '/' + encodeURIComponent(row.id) : '');
       await request(path, { method: row ? 'PUT' : 'POST', body });
     }
@@ -1732,11 +1782,11 @@ byId('editor-form').addEventListener('submit', async (event) => {
 });
 
 function mayCloseEditor() {
-  return !editorState?.saving && (!editorState?.dirty || window.confirm('职位有未保存的修改，确定离开吗？'));
+  return !editorState?.saving && (!editorState?.dirty || window.confirm(config[editorState.key].singular + '有未保存的修改，确定离开吗？'));
 }
 
 byId('editor-form').addEventListener('invalid', (event) => {
-  if (editorState?.key !== 'jobs') return;
+  if (!usesContentEditor(editorState?.key)) return;
   event.preventDefault();
   if (editorState.validationPending) return;
   const current = editorState;
@@ -1767,7 +1817,7 @@ byId('editor').addEventListener('close', () => {
   if (!byId('editor').open) {
     if (editorState?.previewUrl) URL.revokeObjectURL(editorState.previewUrl);
     editorState = null;
-    byId('job-draft-submit')?.remove();
+    byId('content-draft-submit')?.remove();
   }
 });
 byId('media-picker').addEventListener('close', () => {
@@ -1823,7 +1873,7 @@ byId('logout').addEventListener('click', async (event) => {
 });
 
 window.addEventListener('hashchange', (event) => {
-  if (byId('editor').open && editorState?.key === 'jobs') {
+  if (byId('editor').open && usesContentEditor(editorState?.key)) {
     if (!mayCloseEditor()) {
       history.replaceState(history.state, '', event.oldURL);
       return;

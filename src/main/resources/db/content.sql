@@ -113,3 +113,15 @@ WHERE NOT EXISTS (SELECT 1 FROM content_seed_versions WHERE version = 2);
 
 INSERT OR IGNORE INTO content_seed_versions(version) VALUES (2);
 COMMIT;
+
+-- Keep the same public selection on upgrade when legacy data contains multiple flags.
+BEGIN;
+UPDATE articles SET is_featured = 0
+ WHERE is_featured = 1 AND id <> (
+    SELECT id FROM articles WHERE is_featured = 1
+    ORDER BY (status = 'published' AND published_at <= date('now', '+8 hours')) DESC,
+             is_pinned DESC, published_at DESC, id DESC
+    LIMIT 1
+ );
+CREATE UNIQUE INDEX IF NOT EXISTS article_single_featured_idx ON articles(is_featured) WHERE is_featured = 1;
+COMMIT;

@@ -896,16 +896,6 @@ dialog::backdrop {
 .editor-context.full { grid-column: 1 / -1; border-radius: 0.5rem; }
 .table-wrap td:nth-child(3) { overflow-wrap: anywhere; }
 
-#editor.article-editor {
-  width: min(850px, calc(100% - 28px));
-}
-.editor-section-title {
-  grid-column: 1 / -1;
-  border-top: 1px solid var(--line);
-  padding-top: 15px;
-  margin: 8px 0 0;
-  font-size: 16px;
-}
 .article-writing {
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -956,97 +946,111 @@ dialog::backdrop {
   background: #f7fafe;
 }
 
-#editor.job-editor { width: min(1170px, calc(100% - 28px)); }
-.job-editor .dialog-body { background: #f4f7fb; padding: clamp(12px, 2.4vw, 26px); }
-.job-editor .dialog-header,
-.job-editor .dialog-footer { padding-inline: clamp(14px, 2.5vw, 30px); }
-.job-editor .dialog-header h2 { overflow-wrap: anywhere; }
-.job-editor .dialog-header button { flex-shrink: 0; }
-.job-editor-toolbar,
-.job-editor-tabs,
+#editor.content-editor { width: min(1170px, calc(100% - 28px)); }
+.content-editor .dialog-body { background: #f4f7fb; padding: clamp(12px, 2.4vw, 26px); }
+.content-editor .dialog-header,
+.content-editor .dialog-footer { padding-inline: clamp(14px, 2.5vw, 30px); }
+.content-editor .dialog-header h2 { overflow-wrap: anywhere; }
+.content-editor .dialog-header button { flex-shrink: 0; }
+.content-editor-toolbar,
+.content-editor-tabs,
 .job-salary-choices { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.job-editor-toolbar { grid-column: 1 / -1; justify-content: space-between; }
-.job-editor-badge {
+.content-editor-toolbar { grid-column: 1 / -1; justify-content: space-between; }
+.content-editor-badge {
   padding: 5px 12px;
   border-radius: 100px;
   background: #e7edf7;
   color: #344d73;
   font-weight: 650;
 }
-.job-editor-badge[data-status="open"] { color: #126044; background: #def4eb; }
-.job-editor-badge[data-status="closed"] { color: #8a471c; background: #f8eadd; }
-.job-editor-workspace {
+.content-editor-badge[data-status="open"] { color: #126044; background: #def4eb; }
+.content-editor-badge[data-status="closed"] { color: #8a471c; background: #f8eadd; }
+.content-editor-workspace {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
   align-items: start;
   gap: clamp(12px, 2vw, 22px);
 }
-.job-editor-workspace.without-preview { grid-template-columns: minmax(0, 1fr); }
-.job-editor-main,
-.job-preview {
+.content-editor-workspace.without-preview { grid-template-columns: minmax(0, 1fr); }
+.content-editor-main,
+.content-preview {
   min-width: 0;
   border: 1px solid #dce5f0;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 7px 24px #1c395b0a;
 }
-.job-editor-tabs { padding: 12px; border-bottom: 1px solid #e6edf5; }
-.job-editor-tabs button[aria-selected="true"] { color: #084f9e; background: #e7f1ff; border-color: #c4dfff; }
-.job-editor-panel { padding: clamp(14px, 2.6vw, 25px); }
-.job-editor-panel h3,
-.job-preview h3 { margin: 0; font-size: 16px; }
-.job-editor-hint { margin: 5px 0 22px; color: var(--muted); }
-.job-editor-grid { gap: 18px; }
+.content-editor-tabs { padding: 12px; border-bottom: 1px solid #e6edf5; }
+.content-editor-tabs button[aria-selected="true"] { color: #084f9e; background: #e7f1ff; border-color: #c4dfff; }
+.content-editor-panel { padding: clamp(14px, 2.6vw, 25px); }
+.content-editor-panel h3,
+.content-preview h3 { margin: 0; font-size: 16px; }
+.content-editor-hint { margin: 5px 0 22px; color: var(--muted); }
+.content-editor-grid { gap: 18px; }
 .job-salary-choices { margin-top: 3px; }
 .job-salary-choices .button { padding: 3px 9px; min-height: 28px; font-size: 12px; }
-.job-editor .article-surface { min-height: 125px; }
-.job-editor .rich-toolbar { flex-wrap: wrap; margin: 0; }
-.job-editor .rich-toolbar [aria-pressed="true"] { background: #e7f1ff; border-color: #bcd9fb; color: #084f9e; }
-.job-editor .field [aria-invalid="true"] { border-color: #b33d48; }
-.job-editor .rich-toolbar .button:active { background: #d8e9ff; transform: translateY(1px); }
-.job-character-count { text-align: right; }
-.job-preview { position: sticky; top: 0; padding: 13px; background: #eaf2fc; }
-.job-preview > h3 { padding: 2px 3px 12px; color: #234f82; }
-.job-preview-card { border: 1px solid #dce5f0; border-radius: 9px; overflow-wrap: anywhere; background: #fff; }
-.job-preview-heading,
-.job-preview-card section { padding: 14px 16px; }
-.job-preview-heading { background: #f6f9fe; border-radius: 9px 9px 0 0; }
-.job-preview-heading h4 { margin: 0 0 10px; font-size: 24px; line-height: 1.3; }
-.job-preview-heading p { margin: 0; color: var(--muted); }
-.job-preview-heading dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; }
-.job-preview-heading dt { color: var(--muted); font-size: 12px; }
-.job-preview-heading dd { font-weight: 650; margin: 0; }
-.job-preview-cover { display: block; margin-top: 10px; max-height: 120px; width: 100%; object-fit: cover; border-radius: 6px; }
-.job-preview-card section { border-top: 1px solid #e0e9f4; }
-.job-preview-card h5 { font-size: 15px; margin: 0 0 6px; }
-.job-preview-rich p { margin: 6px 0; }
-.job-preview-rich h2 { font-size: 1.12em; }
-.job-preview-rich h3 { font-size: 1em; }
-.job-preview-rich ul, .job-preview-rich ol { padding-inline-start: 1.4em; }
-.job-editor mark { background: #fff2ac; color: inherit; padding-inline: .12em; }
-.job-editor .dialog-footer .feedback { flex-basis: 100%; }
+.content-editor .article-surface { min-height: 125px; }
+.content-editor .rich-toolbar { flex-wrap: wrap; margin: 0; }
+.content-editor .rich-toolbar [aria-pressed="true"] { background: #e7f1ff; border-color: #bcd9fb; color: #084f9e; }
+.content-editor .field [aria-invalid="true"] { border-color: #b33d48; }
+.content-editor .rich-toolbar .button:active { background: #d8e9ff; transform: translateY(1px); }
+.content-character-count { text-align: right; }
+.content-preview { position: sticky; top: 0; padding: 13px; background: #eaf2fc; }
+.content-preview > h3 { padding: 2px 3px 12px; color: #234f82; }
+.content-preview-card { border: 1px solid #dce5f0; border-radius: 9px; overflow-wrap: anywhere; background: #fff; }
+.content-preview-heading,
+.content-preview-card section { padding: 14px 16px; }
+.content-preview-heading { background: #f6f9fe; border-radius: 9px 9px 0 0; }
+.content-preview-heading h4 { margin: 0 0 10px; font-size: 24px; line-height: 1.3; }
+.content-preview-heading p { margin: 0; color: var(--muted); }
+.content-preview-heading dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; }
+.content-preview-heading dt { color: var(--muted); font-size: 12px; }
+.content-preview-heading dd { font-weight: 650; margin: 0; }
+.content-preview-cover { display: block; margin-top: 10px; max-height: 120px; width: 100%; object-fit: cover; border-radius: 6px; }
+.content-preview-card section { border-top: 1px solid #e0e9f4; }
+.content-preview-card h5 { font-size: 15px; margin: 0 0 6px; }
+.content-preview-rich p { margin: 6px 0; }
+.content-preview-rich h2 { font-size: 1.12em; }
+.content-preview-rich h3 { font-size: 1em; }
+.content-preview-rich ul, .content-preview-rich ol { padding-inline-start: 1.4em; }
+.content-editor mark { background: #fff2ac; color: inherit; padding-inline: .12em; }
+.content-editor .dialog-footer .feedback { flex-basis: 100%; }
 @media (max-width: 780px) {
-  .job-editor-workspace { grid-template-columns: minmax(0, 1fr); }
-  .job-preview { position: static; }
+  .content-editor-workspace { grid-template-columns: minmax(0, 1fr); }
+  .content-preview { position: static; }
 }
 @media (max-width: 520px) {
-  .job-editor-grid { grid-template-columns: minmax(0, 1fr); }
-  .job-editor-tabs { gap: 4px; }
-  .job-editor-tabs .button { padding-inline: 7px; }
+  .content-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .content-editor-tabs { gap: 4px; }
+  .content-editor-tabs .button { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #editor.job-editor[open] { animation: job-editor-in .2s ease-out; }
-  #editor.job-editor:not([open]) { opacity: 0; transform: translateY(7px); }
+  #editor.content-editor[open] { animation: content-editor-in .2s ease-out; }
+  #editor.content-editor:not([open]) { opacity: 0; transform: translateY(7px); }
   @supports (transition-behavior: allow-discrete) {
-    #editor.job-editor {
+    #editor.content-editor {
       transition: opacity .18s ease, transform .18s ease, display .18s allow-discrete, overlay .18s allow-discrete;
     }
   }
-  .job-editor-panel:not([hidden]) { animation: job-editor-in .18s ease-out; }
-  .job-editor .button { transition: background-color .15s ease, transform .15s ease, border-color .15s ease; }
-  @keyframes job-editor-in {
+  .content-editor-panel:not([hidden]) { animation: content-editor-in .18s ease-out; }
+  .content-editor .button { transition: background-color .15s ease, transform .15s ease, border-color .15s ease; }
+  @keyframes content-editor-in {
     from { opacity: 0; transform: translateY(7px); }
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+.news-admin-tabs { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.news-admin-tabs [aria-current="page"] { color: #084f9e; background: #e7f1ff; border-color: #c4dfff; }
+.news-row-flags { display: flex; flex-wrap: wrap; gap: 5px; }
+.news-row-flag { display: inline-flex; gap: 4px; align-items: center; padding: 2px 7px; border-radius: 5px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.news-row-flag.featured { color: #754900; background: #fff1d5; }
+.news-row-flag.recommended { color: #084f9e; background: #e7f1ff; }
+.news-row-flag.pinned { color: #425270; background: #edf1f6; }
+.content-editor-badge[data-status="published"] { color: #126044; background: #def4eb; }
+.content-editor-badge[data-status="offline"] { color: #8a471c; background: #f8eadd; }
+.content-preview-heading .news-preview-meta { margin-bottom: 7px; }
+.news-preview-cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.news-preview-body img { max-width: 100%; height: auto; }
+.news-preview-body { overflow-x: auto; }
