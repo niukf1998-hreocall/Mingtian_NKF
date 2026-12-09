@@ -213,3 +213,9 @@
 .job-detail-page .jd-application-status.is-error {
   color: #a62430;
 }
+
+.jd-rich h2,
+.jd-rich h3 { margin-block: 1em .4em; }
+.jd-rich h2 { font-size: 1.25em; }
+.jd-rich h3 { font-size: 1.13em; }
+.jd-rich mark { background: #fff2ac; color: inherit; padding-inline: .12em; }

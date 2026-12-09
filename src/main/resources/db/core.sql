@@ -25,3 +25,10 @@ CREATE TABLE IF NOT EXISTS mail_outbox (
     next_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mail_outbox_due ON mail_outbox(channel, next_at);
+
+CREATE TABLE IF NOT EXISTS mail_daily_sequences (
+    channel TEXT NOT NULL,
+    day TEXT NOT NULL,
+    sequence INTEGER NOT NULL CHECK (sequence > 0),
+    PRIMARY KEY (channel, day)
+);

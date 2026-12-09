@@ -114,7 +114,8 @@ class InquiryController {
                 需求描述：
                 %s
                 """.formatted(id, name, phone, province, city, district, intentLabel, company, message);
-            mail.queue(MailOutbox.Channel.INQUIRY, id, "鸣添官网 · 新合作意向", body, "", null);
+            String reference = mail.queue(MailOutbox.Channel.INQUIRY, id, body, "", null);
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", id, "reference", reference));
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", id));
     }

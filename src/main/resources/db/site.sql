@@ -96,3 +96,10 @@ CREATE TABLE IF NOT EXISTS about_video (
     version TEXT NOT NULL,
     bytes BLOB NOT NULL CHECK (length(bytes) BETWEEN 1 AND 20971520)
 );
+
+BEGIN;
+DELETE FROM site_entries
+ WHERE kind = 'contact' AND entry_key IN ('app-ios', 'app-android')
+   AND NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 4);
+INSERT OR IGNORE INTO site_seed_versions(version) VALUES (4);
+COMMIT;

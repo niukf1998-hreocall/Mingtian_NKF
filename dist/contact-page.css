@@ -231,37 +231,6 @@
   font-size: 14px;
   line-height: 1.5;
 }
-.ct-alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--stroke);
-  border-radius: 8px;
-  background: #f5f8fb;
-  color: var(--ink);
-  font-size: 15px;
-  line-height: 1.6;
-}
-.ct-alert p {
-  margin: 0;
-}
-.ct-success {
-  display: block;
-  border-color: #b9d7f5;
-  background: #e8f3fc;
-}
-.ct-success-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 8px;
-}
-.ct-demo {
-  color: var(--muted);
-  font-size: 13px;
-}
 .ct-reset {
   flex: 0 0 auto;
   padding: 0;
@@ -350,8 +319,7 @@
   .ct-row,
   .ct-region-grid,
   .ct-intent-grid,
-  .ct-actions,
-  .ct-success-row {
+  .ct-actions {
     grid-template-columns: 1fr;
     flex-direction: column;
     align-items: flex-start;

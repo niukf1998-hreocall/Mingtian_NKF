@@ -36,6 +36,7 @@
 | `GET /api/public/news/featured`、`/news/recommended`、`/news/{slug}`、`/news/{slug}/related` | 精选、首页推荐、详情和相关文章。均属于 `/api/public`。 |
 | `GET /api/public/jobs`、`/jobs/settings`、`/jobs/filters`、`/jobs/{id}` | 岗位列表、投递文案、筛选项、详情。列表支持 `q`、`location`、`department` 和分页。均属于 `/api/public`。 |
 | `GET /api/public/inquiries/settings`、`POST /api/public/inquiries` | 查询咨询开关及提交已同意隐私说明的合作意向。 |
+| `GET /api/public/applications/settings`、`POST /api/public/applications` | 查询站内投递开关及投递开放职位。提交包含 JSON 部件 `application` 和可选 PDF 部件 `resume` 的 multipart 请求。 |
 | `POST /api/admin/login`、`GET /api/admin/session`、`POST /api/admin/logout` | 登录、恢复会话和退出。登录响应包含 `csrfToken`。 |
 | `GET /api/admin/overview` | 工作台数据概览。 |
 | `/api/admin/{articles,categories,jobs,site}` | 集合 GET/POST，项目 PUT/DELETE。按模块支持关键词、类型或状态筛选。 |
@@ -43,6 +44,12 @@
 | `GET /api/admin/inquiries`、`PUT/DELETE /api/admin/inquiries/{id}` | 查询合作意向、修改处理状态或删除。 |
 
 文章状态为 `draft`、`published`、`offline`。岗位状态为 `draft`、`open`、`closed`，结束岗位从列表移除，原详情链接仍显示结束说明。资讯正文及岗位富文本支持经服务端净化的 HTML。站点配置沿用清单中的键与字段。新增 Banner 和导航可直接添加记录。新增一种静态页面挂钩时，需在页面上加对应的配置键。
+
+## 招聘职位编辑
+
+打开后台「招聘职位」，在「基础信息」「职位描述」「发布设置」中编辑。桌面端默认并排预览，窄屏点击「预览前台效果」即可查看。富文本字段 `responsibilities`、`requirements`、`bonus`、`benefits` 继续保存语义化 HTML。后台编辑器粘贴和保存时净化内容，服务端用 Jsoup 允许列表重新净化，官网渲染也按允许列表重建标签且丢弃属性。
+
+保存草稿后，职位仅在管理台可见。选择「招聘中」并点击「保存并发布」后，发布日期为当天或更早的职位可以在官网查看和投递。将已发布职位保存成草稿会撤下该职位。预览使用编辑器内存中的表单内容，可在保存前检查文案和版式。
 
 ## 完整联调
 
@@ -69,6 +76,8 @@ python3 scripts/smoke-test.py --base-url http://127.0.0.1:8765 --username admin
 ## 表单邮件
 
 合作意向继续保存到 CMS。配置邮箱后，每次有效提交都会将对应表单内容寄到业务邮箱。「加入我们」中的开放职位提供站内申请，支持选填 PDF 简历。邮件采用后台队列发送；暂时发送失败时会定时重试，访客页面显示的是受理编号。申请内容与附件在邮件交付前保存在队列，交付后从队列移除。
+
+提交成功后页面弹窗显示受理编号。发送邮件时，主题和回执共用同一个编号，例如 `Cooperation-20261209-001` 或 `Resume-20261209-001`。两个渠道分别以北京时间每日从 001 计数，编号随邮件入队写入数据库，重试沿用原编号。合作意向未配置邮箱时继续返回内部受理编号。地区选项随站点离线提供，来自 `@vant/area-data` 2.2.0，许可文件位于 `dist/assets/contact/`。
 
 使用腾讯企业邮箱时，在受保护的服务器配置文件 `/etc/mingtian/cms.env` 中添加：
 
