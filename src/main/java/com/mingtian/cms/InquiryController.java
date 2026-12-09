@@ -8,7 +8,6 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,25 +43,25 @@ class InquiryController {
                 || cooperation_intent || ' ' || company_name || ' ' || inquiry_message) LIKE ? ESCAPE '!'
             """;
     private static final RowMapper<Inquiry> INQUIRY = (row, index) -> row(row);
-    private static final int PER_MINUTE = 10;
-    private static final int MAX_TRACKED_PEERS = 4096;
 
     private final JdbcTemplate db;
     private final boolean enabled;
-    private final Map<String, Integer> submissions = new HashMap<>();
-    private long minute = Long.MIN_VALUE;
+    private final MailOutbox mail;
+    private final SubmissionLimit limit = new SubmissionLimit();
 
-    InquiryController(JdbcTemplate db, @Value("${CMS_INQUIRIES_ENABLED:false}") boolean enabled) {
+    InquiryController(JdbcTemplate db, MailOutbox mail, @Value("${CMS_INQUIRIES_ENABLED:false}") boolean enabled) {
         this.db = db;
         this.enabled = enabled;
+        this.mail = mail;
     }
 
     @GetMapping("/api/public/inquiries/settings")
     Map<String, Object> settings() {
-        return Map.of("enabled", enabled);
+        return Map.of("enabled", enabled, "emailNotifications", mail.enabled(MailOutbox.Channel.INQUIRY));
     }
 
     @PostMapping(path = "/api/public/inquiries", consumes = "application/json")
+    @Transactional
     ResponseEntity<Map<String, String>> create(
             @RequestBody JsonNode input, HttpServletRequest request, HttpServletResponse response) {
         if (!enabled) {
@@ -87,7 +87,7 @@ class InquiryController {
 
         String id = UUID.randomUUID().toString();
         Instant now = Instant.now();
-        long retryAfter = retryAfter(request.getRemoteAddr(), now);
+        long retryAfter = limit.retryAfter(request.getRemoteAddr(), now);
         if (retryAfter > 0) {
             response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(retryAfter));
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "提交过于频繁，请稍后再试");
@@ -96,6 +96,26 @@ class InquiryController {
                 INSERT INTO inquiries (id, contact_name, contact_phone, province, city, district, cooperation_intent,
                     company_name, inquiry_message, privacy_agree, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                 """, id, name, phone, province, city, district, intent, company, message, TIMESTAMP.format(now));
+        if (mail.enabled(MailOutbox.Channel.INQUIRY)) {
+            String intentLabel = switch (intent) {
+                case "farm" -> "养殖场合作";
+                case "purchase" -> "鸡蛋采购";
+                case "channel" -> "销售渠道合作";
+                case "supplier" -> "原料或设备供应";
+                default -> "其他商务合作";
+            };
+            String body = """
+                编号：%s
+                联系人：%s
+                手机：%s
+                地区：%s %s %s
+                合作意向：%s
+                企业名称：%s
+                需求描述：
+                %s
+                """.formatted(id, name, phone, province, city, district, intentLabel, company, message);
+            mail.queue(MailOutbox.Channel.INQUIRY, id, "鸣添官网 · 新合作意向", body, "", null);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", id));
     }
 
@@ -139,22 +159,6 @@ class InquiryController {
         if (db.update("DELETE FROM inquiries WHERE id=?", id) == 0) {
             throw SiteInput.missing("合作意向不存在");
         }
-    }
-
-    private synchronized long retryAfter(String peer, Instant now) {
-        long seconds = now.getEpochSecond();
-        long currentMinute = seconds / 60;
-        if (minute != currentMinute) {
-            minute = currentMinute;
-            submissions.clear();
-        }
-        Integer total = submissions.get(peer);
-        boolean limitReached = total == null ? submissions.size() >= MAX_TRACKED_PEERS : total >= PER_MINUTE;
-        if (limitReached) {
-            return 60 - seconds % 60;
-        }
-        submissions.put(peer, total == null ? 1 : total + 1);
-        return 0;
     }
 
     private static Inquiry row(ResultSet row) throws SQLException {

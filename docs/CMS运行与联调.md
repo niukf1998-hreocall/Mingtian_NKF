@@ -61,3 +61,27 @@ python3 scripts/smoke-test.py --base-url http://127.0.0.1:8765 --username admin
 在 CI 或构建机用 JDK 21 执行 `mvn -B clean package`，将 `target/mingtian-cms-1.0.0.jar` 交给服务器上的 Java 21 运行时。服务器上建议由专用低权限用户运行应用，将 `CMS_DATA_DIR` 指向用户可写的持久目录，服务由 systemd 或已有进程管理器接管。通过同域 HTTPS 反向代理转发门户、管理台、API 和上传 URL；保持 `CMS_HOST=127.0.0.1`，启用 `CMS_SECURE_COOKIE=true`。反向代理上传请求上限至少 6 MB，并在入口按访问者配置登录和咨询限流。如需应用使用客户端地址和原始 HTTPS 协议，仅在应用端口可由可信反向代理访问、且代理覆盖来自客户端的转发头时，配置 `SERVER_FORWARD_HEADERS_STRATEGY=framework`。
 
 首启从服务器密钥管理或受保护的环境文件设置独立管理员密码，审核并下架示例新闻和示例岗位。咨询收集默认关闭。对外开启前，先确认联系方式、隐私说明和处理流程已由站点运营者审核。SQLite 与上传图片应通过 SQLite 在线备份工具或在停服时备份数据目录。当前部署按单应用实例设计。
+
+## 企业简介视频
+
+进入 **站点配置 → 企业简介 → 介绍视频 → 更换视频**，选择 MP4 后点击「上传并替换」。默认视频随程序部署，后台替换的视频存入持久数据库，支持进度条拖动。可以在该行的「编辑」设置封面和显示开关。建议导出为 H.264/AAC，并启用 Web 优化（Fast Start）。应用上传上限是 20 MB。正式 Nginx 站点如果仍使用原来的 6 MB 限制，可在 HTTPS 站点的 `server` 块内把 `client_max_body_size` 改成 `21m`，再运行 `nginx -t && systemctl reload nginx`。
+
+## 表单邮件
+
+合作意向继续保存到 CMS。配置邮箱后，每次有效提交都会将对应表单内容寄到业务邮箱。「加入我们」中的开放职位提供站内申请，支持选填 PDF 简历。邮件采用后台队列发送；暂时发送失败时会定时重试，访客页面显示的是受理编号。申请内容与附件在邮件交付前保存在队列，交付后从队列移除。
+
+使用腾讯企业邮箱时，在受保护的服务器配置文件 `/etc/mingtian/cms.env` 中添加：
+
+```ini
+SPRING_MAIL_HOST=smtp.exmail.qq.com
+SPRING_MAIL_PORT=465
+SPRING_MAIL_USERNAME=zhihuipingtai@i-mingtian.com
+SPRING_MAIL_PASSWORD=填写腾讯企业邮箱客户端专用密码
+CMS_SMTP_AUTH=true
+CMS_SMTP_SSL=true
+CMS_MAIL_FROM=zhihuipingtai@i-mingtian.com
+CMS_INQUIRY_MAIL_TO=zhihuipingtai@i-mingtian.com
+CMS_APPLICATION_MAIL_TO=zhihuipingtai@i-mingtian.com
+```
+
+在腾讯企业邮箱开启 SMTP/客户端访问并获取客户端专用密码，在服务器配置文件内设置该密码，保持文件权限为 600。使用 `systemctl restart mingtian` 重新读取配置。测试时各提交一条合作意向与招聘申请，然后登录指定邮箱核对两封邮件。邮件发送重试可查看 `journalctl -u mingtian`。未配置发信时，合作意向仍能写入 CMS，招聘详情沿用原邮件投递方式。合作意向表单由 `CMS_INQUIRIES_ENABLED` 单独控制。

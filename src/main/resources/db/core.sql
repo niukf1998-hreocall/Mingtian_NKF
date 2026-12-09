@@ -13,3 +13,15 @@ CREATE TABLE IF NOT EXISTS media (
   created_at TEXT NOT NULL,
   bytes BLOB NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS mail_outbox (
+    id TEXT PRIMARY KEY,
+    channel TEXT NOT NULL CHECK (channel IN ('inquiry', 'application')),
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    reply_to TEXT NOT NULL DEFAULT '',
+    attachment BLOB,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mail_outbox_due ON mail_outbox(channel, next_at);

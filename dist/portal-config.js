@@ -315,7 +315,7 @@
     const targets = {
       banner: "#home .hero-content",
       nav: '[data-cms-nav="' + selectorKey + '"]',
-      image: '[data-cms-image="' + selectorKey + '"], [data-cms-background="' + selectorKey + '"], [data-scene-panel="' + CSS.escape(key.slice("home-app-".length)) + '"] .da-frame',
+      image: '[data-cms-video="' + selectorKey + '"], [data-cms-image="' + selectorKey + '"], [data-cms-background="' + selectorKey + '"], [data-scene-panel="' + CSS.escape(key.slice("home-app-".length)) + '"] .da-frame',
       text: '[data-cms-copy="' + selectorKey + '"]',
       section: "#updates",
       contact: key.startsWith("app-") ? ".app-download-open" :
