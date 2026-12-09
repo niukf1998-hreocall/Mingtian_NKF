@@ -289,7 +289,7 @@ body > main {
   }
 }
 
-/* Additional company, news, recruiting, and download sections */
+/* Additional company, news, and recruiting sections */
 .additional {
   --section-inset: clamp(52px, 6.7vw, 92px);
   padding-block: var(--section-inset);
@@ -447,44 +447,6 @@ body > main {
   width: 100%;
   border-radius: 15px;
 }
-.additional .app-block {
-  display: grid;
-  grid-template-columns: 1.4fr 0.6fr;
-  align-items: center;
-  gap: 22px;
-  padding: clamp(22px, 5vw, 58px);
-  background: #edf7ff;
-  border-radius: 20px;
-}
-.additional .app-block img {
-  max-height: 200px;
-  height: auto;
-  width: auto;
-  margin: auto;
-  object-fit: contain;
-}
-.additional .store-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.additional .store {
-  display: grid;
-  gap: 3px;
-  padding: 12px 17px;
-  min-width: min(155px, 100%);
-  background: white;
-  border: 1px solid #dce8f3;
-  border-radius: 12px;
-}
-.additional .store span {
-  color: #4b647c;
-  font-size: 14px;
-}
-.additional .store .status {
-  color: #1266b7;
-  font-weight: 700;
-}
 @media (max-width: 950px) {
   .additional .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -495,24 +457,13 @@ body > main {
 }
 @media (max-width: 660px) {
   .additional .three,
-  .additional .two,
-  .additional .app-block {
+  .additional .two {
     grid-template-columns: 1fr;
   }
   .additional .four,
   .additional .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-  }
-  .additional .app-block img {
-    max-height: 120px;
-  }
-  .additional .store {
-    min-width: 0;
-    flex: 1 1 112px;
-  }
-  .additional .store-grid {
-    gap: 8px;
   }
 }
 
@@ -730,11 +681,6 @@ body > main {
   display: none;
 }
 
-/* 首页原 APP 下载模块隐藏，页脚保留下载入口。 */
-#download {
-  display: none;
-}
-
 .header-actions {
   display: flex;
   align-items: center;
@@ -754,112 +700,9 @@ body > main {
   background: #f3f9ff;
   box-shadow: none;
 }
-.footer .app-download-open {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: inherit;
-  line-height: 2.5;
-  text-align: left;
-}
-.footer .app-download-open:hover {
-  color: var(--action);
-}
 @media (max-width: 950px) {
   .header-actions {
     display: none;
-  }
-}
-
-html.app-download-lock,
-html.app-download-lock body {
-  overflow: hidden;
-}
-.app-download {
-  inset: 0;
-  width: min(560px, calc(100% - 32px));
-  max-width: none;
-  max-height: none;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.app-download::backdrop {
-  background: rgb(17 41 76 / 0.45);
-}
-.app-download-panel {
-  position: relative;
-  width: 100%;
-  max-height: min(640px, calc(100svh - 48px));
-  overflow: auto;
-  padding: 34px 28px 26px;
-  border-radius: 12px;
-  background: #fff;
-}
-.app-download-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #d5e4f2;
-  border-radius: 50%;
-  background: #fff;
-  color: #183451;
-  font-size: 22px;
-  line-height: 1;
-}
-.app-download-panel h2 {
-  margin: 0 52px 8px 0;
-  font-size: clamp(26px, 4vw, 32px);
-}
-.app-download-lead {
-  margin: 0;
-}
-.app-download-platforms {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 22px;
-}
-.app-download-card {
-  padding: 18px 14px;
-  border: 1px solid #dce8f3;
-  border-radius: 16px;
-  background: #f7fbff;
-  text-align: center;
-}
-.app-download-card h3 {
-  margin: 0 0 10px;
-  font-size: 18px;
-}
-.app-download-status {
-  margin: 0;
-  color: #1266b7;
-  font-size: 14px;
-  font-weight: 700;
-}
-.app-download-card img {
-  width: 132px;
-  height: 132px;
-  margin: 0 auto 12px;
-  object-fit: contain;
-}
-.app-download-card a {
-  color: var(--action);
-  font-weight: 700;
-}
-@media (max-width: 640px) {
-  .app-download-panel {
-    padding: 28px 18px 20px;
-  }
-  .app-download-platforms {
-    grid-template-columns: 1fr;
   }
 }
 

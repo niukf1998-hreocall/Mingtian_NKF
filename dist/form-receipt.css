@@ -1,0 +1,25 @@
+.form-receipt {
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  padding: clamp(24px, 4vw, 36px);
+  border: 1px solid #d5e6f5;
+  border-radius: 20px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 24px 64px #09284f30;
+}
+.form-receipt::backdrop { background: #10294475; }
+.form-receipt h2 { margin: 0 0 10px; font-size: 24px; }
+.form-receipt p { margin: 0 0 14px; line-height: 1.65; }
+.form-receipt .form-receipt-number {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #eff7ff;
+  overflow-wrap: anywhere;
+}
+.form-receipt .btn { margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .form-receipt[open] { animation: receipt-in .22s cubic-bezier(.22, 1, .36, 1); }
+  @keyframes receipt-in { from { opacity: 0; transform: translateY(8px); } }
+}

@@ -4,6 +4,8 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -17,6 +19,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 class MailOutbox {
@@ -43,10 +46,22 @@ class MailOutbox {
         return sender.isPresent() && !from.isEmpty() && !recipient(channel).isEmpty();
     }
 
-    void queue(Channel channel, String id, String subject, String body, String replyTo, byte[] attachment) {
+    @Transactional
+    String queue(Channel channel, String id, String body, String replyTo, byte[] attachment) {
+        Instant now = Instant.now();
+        String day = DateTimeFormatter.BASIC_ISO_DATE.format(now.atZone(ZoneId.of("Asia/Shanghai")).toLocalDate());
+        String key = channel.name().toLowerCase(Locale.ROOT);
+        long sequence = db.queryForObject("""
+            INSERT INTO mail_daily_sequences(channel,day,sequence) VALUES (?,?,1)
+            ON CONFLICT(channel,day) DO UPDATE SET sequence=sequence+1
+            RETURNING sequence
+            """, Long.class, key, day);
+        String prefix = channel == Channel.INQUIRY ? "Cooperation" : "Resume";
+        String subject = String.format(Locale.ROOT, "%s-%s-%03d", prefix, day, sequence);
         db.update("""
             INSERT INTO mail_outbox(id,channel,subject,body,reply_to,attachment,next_at) VALUES (?,?,?,?,?,?,?)
-            """, id, channel.name().toLowerCase(Locale.ROOT), subject, body, replyTo, attachment, Instant.now().getEpochSecond());
+            """, id, key, subject, "邮件编号：" + subject + "\n" + body, replyTo, attachment, now.getEpochSecond());
+        return subject;
     }
 
     @Scheduled(fixedDelay = 5000)
@@ -84,7 +99,7 @@ class MailOutbox {
         helper.setSubject(item.subject());
         helper.setText(item.body(), false);
         if (item.attachment() != null) {
-            helper.addAttachment("resume.pdf", new ByteArrayResource(item.attachment()), "application/pdf");
+            helper.addAttachment((item.subject().startsWith("Resume-") ? item.subject() : "resume") + ".pdf", new ByteArrayResource(item.attachment()), "application/pdf");
         }
         transport.send(message);
     }

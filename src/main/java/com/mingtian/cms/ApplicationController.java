@@ -76,8 +76,8 @@ class ApplicationController {
             自我介绍：
             %s
             """.formatted(id, job.title(), name, phone, email, introduction);
-        mail.queue(MailOutbox.Channel.APPLICATION, id, "鸣添官网 · 新职位申请", body, email, resume);
-        return Map.of("id", id);
+        String reference = mail.queue(MailOutbox.Channel.APPLICATION, id, body, email, resume);
+        return Map.of("id", id, "reference", reference);
     }
 
     private static byte[] readResume(MultipartFile file) throws IOException {

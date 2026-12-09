@@ -38,9 +38,9 @@ class ContentController {
     private static final Set<String> ARTICLE_STATES = Set.of("draft", "published", "offline");
     private static final Set<String> JOB_STATES = Set.of("draft", "open", "closed");
     private static final Safelist JOB_MARKUP = Safelist.none()
-        .addTags("p", "br", "ul", "ol", "li", "strong", "b", "em");
+        .addTags("p", "br", "ul", "ol", "li", "strong", "b", "em", "h2", "h3", "mark");
     private static final Safelist ARTICLE_MARKUP = new Safelist(JOB_MARKUP)
-        .addTags("h2", "h3", "blockquote", "a", "img", "figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td")
+        .addTags("blockquote", "a", "img", "figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td")
         .addAttributes("a", "href")
         .addProtocols("a", "href", "http", "https", "mailto")
         .preserveRelativeLinks(true)

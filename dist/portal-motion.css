@@ -27,8 +27,7 @@
   }
 
   .mobile-panel:not([hidden]),
-  .da-panel:not([hidden]),
-  #inquiry-success:not([hidden]) {
+  .da-panel:not([hidden]) {
     animation: portal-section-in 280ms cubic-bezier(.22, 1, .36, 1) both;
   }
 

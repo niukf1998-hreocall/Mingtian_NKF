@@ -297,18 +297,6 @@
   },
   {
     "kind": "contact",
-    "key": "app-ios",
-    "title": "iOS 版本",
-    "enabled": false
-  },
-  {
-    "kind": "contact",
-    "key": "app-android",
-    "title": "Android 版本",
-    "enabled": false
-  },
-  {
-    "kind": "contact",
     "key": "business-contact",
     "title": "商务联系",
     "enabled": false

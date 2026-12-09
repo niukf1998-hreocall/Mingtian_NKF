@@ -6,7 +6,7 @@
   const root = document.querySelector("[data-job-article]");
   if (!api || !root) return;
 
-  const ALLOWED = new Set(["P", "UL", "OL", "LI", "STRONG", "EM", "B", "BR"]);
+  const ALLOWED = new Set(["P", "UL", "OL", "LI", "STRONG", "EM", "B", "BR", "H2", "H3", "MARK"]);
   const params = new URLSearchParams(location.search);
   const id = params.get("id") || "";
 
@@ -228,7 +228,9 @@
       });
       if (!result?.id) throw new Error();
       form.reset();
-      status.textContent = "申请已提交，编号 " + result.id + "。如需进一步沟通，我们会联系你。";
+      const reference = result.reference || result.id;
+      status.textContent = "申请已提交，编号 " + reference + "。";
+      window.showFormReceipt("职位申请已提交", "如需进一步沟通，招聘团队会与你联系。", reference, button);
     } catch (error) {
       status.classList.add("is-error");
       status.textContent = [400, 403, 404, 413, 429].includes(error.status)

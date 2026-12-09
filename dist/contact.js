@@ -1,40 +1,5 @@
 (function () {
-  var regionData = {
-    浙江省: {
-      杭州市: ["上城区", "拱墅区", "西湖区", "滨江区", "萧山区", "余杭区"],
-      宁波市: ["海曙区", "鄞州区", "北仑区", "慈溪市"],
-      嘉兴市: ["南湖区", "秀洲区", "桐乡市"],
-    },
-    河南省: {
-      洛阳市: ["涧西区", "西工区", "老城区", "洛龙区", "伊川县", "孟津区"],
-      郑州市: ["金水区", "中原区", "郑东新区", "中牟县"],
-      南阳市: ["卧龙区", "宛城区", "邓州市"],
-    },
-    山东省: {
-      济南市: ["历下区", "市中区", "历城区", "章丘区"],
-      潍坊市: ["奎文区", "寿光市", "诸城市"],
-      临沂市: ["兰山区", "沂水县", "费县"],
-    },
-    江苏省: {
-      南京市: ["玄武区", "鼓楼区", "江宁区"],
-      苏州市: ["姑苏区", "吴中区", "昆山市"],
-      盐城市: ["亭湖区", "东台市", "大丰区"],
-    },
-    河北省: {
-      石家庄市: ["长安区", "裕华区", "正定县"],
-      邯郸市: ["丛台区", "馆陶县", "大名县"],
-    },
-    湖北省: {
-      武汉市: ["武昌区", "江汉区", "黄陂区"],
-      荆门市: ["东宝区", "京山市"],
-    },
-    北京市: {
-      北京市: ["朝阳区", "海淀区", "大兴区", "平谷区"],
-    },
-    上海市: {
-      上海市: ["浦东新区", "徐汇区", "嘉定区", "崇明区"],
-    },
-  };
+  var regionData;
 
   var provinceEl = document.getElementById("region-province");
   var cityEl = document.getElementById("region-city");
@@ -55,8 +20,6 @@
   }
 
   if (provinceEl && cityEl && districtEl) {
-    fillSelect(provinceEl, "请选择省份", Object.keys(regionData));
-
     provinceEl.addEventListener("change", function () {
       var cities = regionData[provinceEl.value];
       fillSelect(cityEl, "请选择城市", cities ? Object.keys(cities) : []);
@@ -78,8 +41,6 @@
   var privacy = document.getElementById("privacy-agree");
   var submitBtn = document.getElementById("inquiry-submit-btn");
   var submitLabel = document.getElementById("inquiry-submit-label");
-  var successBanner = document.getElementById("inquiry-success");
-  var resetBtn = document.getElementById("inquiry-reset-btn");
 
   function showError(id, visible) {
     var el = document.getElementById(id);
@@ -146,6 +107,12 @@
       if (typeof settings?.enabled !== "boolean") throw new Error("Invalid inquiry settings");
       inquiryEnabled = settings.enabled;
       if (inquiryEnabled) {
+        if (!regionData) {
+          var response = await fetch("/assets/contact/areas.json?v=vant220", { signal: AbortSignal.timeout(8000) });
+          if (!response.ok) throw new Error("Unavailable region directory");
+          regionData = await response.json();
+          fillSelect(provinceEl, "请选择省份", Object.keys(regionData));
+        }
         showPrivacyPolicy(settings.emailNotifications === true);
         setStatus("");
       } else {
@@ -178,7 +145,6 @@
     event.preventDefault();
     if (submitting || !inquiryEnabled) return;
 
-    successBanner.hidden = true;
     setStatus("");
     var nameValid = nameInput.value.trim().length > 0;
     var phoneValid = /^1[3-9]\d{9}$/.test(phoneInput.value.trim());
@@ -224,10 +190,10 @@
         body: JSON.stringify(payload),
       }, 12000);
       if (typeof result?.id !== "string" || !result.id) throw new Error("Missing inquiry receipt");
-      document.getElementById("inquiry-success-text").textContent =
-        "合作意向已提交，编号 " + result.id + "。我们将安排相关业务人员与您联系。";
+      var reference = result.reference || result.id;
       resetForm();
-      successBanner.hidden = false;
+      setStatus("合作意向已提交，编号 " + reference + "。");
+      window.showFormReceipt("合作意向已提交", "我们将安排相关业务人员与您联系。", reference, submitBtn);
     } catch (error) {
       if (error.status === 403) {
         inquiryEnabled = false;
@@ -244,18 +210,12 @@
       form.setAttribute("aria-busy", "false");
       submitBtn.disabled = !inquiryEnabled;
       submitLabel.textContent = "提交合作意向";
-      if (!successBanner.hidden) successBanner.focus();
     }
   }
 
   if (form && submitBtn) {
     settingsRetry.addEventListener("click", loadSettings);
     form.addEventListener("submit", submitInquiry);
-    resetBtn.addEventListener("click", function () {
-      resetForm();
-      successBanner.hidden = true;
-      nameInput.focus();
-    });
     loadSettings();
   }
 })();
