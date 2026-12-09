@@ -13,7 +13,7 @@
     <link rel="icon" type="image/png" href="assets/mascot/mingming-front.png" />
     <link rel="stylesheet" href="style.css?v=cms-visibility3" />
     <link rel="stylesheet" href="additions.css?v=footer2" />
-    <link rel="stylesheet" href="coverage-map.css?v=map-legend2" />
+    <link rel="stylesheet" href="coverage-map.css?v=coverage-v2" />
     <link rel="stylesheet" href="portal-motion.css?v=1" />
   </head>
   <body>
@@ -615,55 +615,66 @@
           </div>
         </div>
       </section>
-      <!-- 产业规模地图 -->
-      <section class="stage scale" id="scale" aria-labelledby="scale-title">
-        <div class="wrap stage-inner">
-          <div class="stage-head scale-head">
-            <div class="scale-heading-copy">
+      <!-- 蛋鸡产业覆盖 -->
+      <section id="scale" aria-labelledby="scale-title">
+        <div class="mt-shell">
+          <header class="mt-header">
+            <div>
               <h2 id="scale-title">蛋鸡产业覆盖</h2>
-              <p>光标悬停查看省份数据，也可轻触省份或用方向键切换。</p>
+              <p class="mt-subtitle">各省级地区已入驻养殖户分布</p>
             </div>
-            <div class="scale-counter">
-              <small>全国签约鸡苗总数</small><strong data-coverage-total>—</strong>
+            <div class="mt-summary">
+              <dl class="mt-stat"><dt>已入驻养殖户</dt><dd><strong id="mt-total">—</strong><span>家</span></dd></dl>
+              <dl class="mt-stat"><dt>已覆盖省级地区</dt><dd><strong id="mt-covered">—</strong><span>个</span></dd></dl>
             </div>
-          </div>
-          <div class="scale-content">
-            <div class="coverage-chart">
-              <img
-                class="coverage-outline"
-                src="assets/generated/china-map-from-slide.svg"
-                alt="中国地图（含南海诸岛附图）"
-                width="600"
-                height="425"
-              />
-              <svg
-                class="coverage-provinces"
-                viewBox="0 0 600 425"
-                aria-label="省级产业覆盖地图"
-                hidden
-              ></svg>
-            </div>
-            <div class="coverage-popup" id="coverage-popup" role="region" aria-labelledby="coverage-popup-title" hidden>
-              <div class="coverage-popup-head">
-                <h3 id="coverage-popup-title"></h3>
-                <button class="coverage-close" type="button" aria-label="关闭省份数据">×</button>
+          </header>
+          <div class="mt-explorer">
+            <div class="mt-toolbar">
+              <div class="mt-tabs" role="tablist" aria-label="查看方式">
+                <button type="button" role="tab" id="mt-map-tab" aria-selected="true" aria-controls="mt-map-panel">热力地图</button>
+                <button type="button" role="tab" id="mt-list-tab" aria-selected="false" aria-controls="mt-list-panel" tabindex="-1">地区列表</button>
               </div>
-              <dl>
-                <div>
-                  <dt>签约养殖场</dt>
-                  <dd data-metric="farms"></dd>
+              <p class="mt-date" id="mt-date" role="status">正在读取统计…</p>
+            </div>
+            <div class="mt-map-panel" id="mt-map-panel" role="tabpanel" aria-labelledby="mt-map-tab">
+              <figure class="mt-figure">
+                <div class="mt-stage" id="mt-stage">
+                  <div class="coverage-chart">
+                    <img class="coverage-outline" src="assets/generated/china-map-from-slide.svg"
+                      alt="中国地图（含南海诸岛附图）" width="600" height="425" />
+                    <svg class="coverage-provinces" viewBox="0 0 600 425" role="group" aria-label="省级产业覆盖地图"></svg>
+                  </div>
+                  <div class="mt-tooltip" id="mt-tooltip" aria-hidden="true" hidden></div>
                 </div>
+              </figure>
+              <div class="mt-aside">
                 <div>
-                  <dt>鸡苗数</dt>
-                  <dd data-metric="chicks"></dd>
+                  <label for="mt-select">选择省级地区</label>
+                  <select id="mt-select"></select>
                 </div>
-                <div>
-                  <dt>日产量</dt>
-                  <dd data-metric="dailyEggs"></dd>
+                <div class="mt-selected" id="mt-selected" aria-live="polite" aria-atomic="true">
+                  <h3 id="mt-name">省级地区</h3>
+                  <p class="mt-value"><strong id="mt-value">—</strong><span>家</span></p>
+                  <p class="mt-selection-note" id="mt-selection-note">已入驻养殖户</p>
+                  <dl class="mt-details">
+                    <div><dt>鸡苗数</dt><dd id="mt-chicks">—</dd></div>
+                    <div><dt>日产量</dt><dd id="mt-eggs">—</dd></div>
+                  </dl>
                 </div>
-              </dl>
+              </div>
+            </div>
+            <div class="mt-list-panel" id="mt-list-panel" role="tabpanel" aria-labelledby="mt-list-tab" hidden>
+              <div class="mt-list-head">
+                <div class="mt-search">
+                  <label for="mt-search">搜索省级地区</label>
+                  <input id="mt-search" type="search" placeholder="例如 河南、澳门" autocomplete="off" enterkeyhint="search" />
+                </div>
+                <p class="mt-results-note" id="mt-results-note" role="status"></p>
+              </div>
+              <ul class="mt-results" id="mt-results"></ul>
             </div>
           </div>
+          <noscript><p class="mt-note">请启用 JavaScript 查看省级统计。</p></noscript>
         </div>
       </section>
 
@@ -792,6 +803,6 @@
     <script src="digital-applications.js?v=cms-visibility3" defer></script>
     <script src="site.js?v=footer2" defer></script>
     <script src="assets/generated/china-provinces.js" defer></script>
-    <script src="coverage-map.js?v=map-legend2" defer></script>
+    <script src="coverage-map.js?v=coverage-v2" defer></script>
   </body>
 </html>

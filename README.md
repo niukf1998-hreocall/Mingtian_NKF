@@ -1,78 +1,84 @@
-# 鸣添科技官网
+# 鸣添科技官网与内容管理后台
 
-静态官网，没有前端框架，也没有构建步骤。`dist` 是当前实际运行和发布的网站目录，改这里的页面会直接出现在预览里。
+项目包含鸣添科技门户和内部内容管理后台。门户与后台使用原生 HTML、CSS 和 JavaScript，后端使用 Java 21、Spring Boot 和 SQLite。Maven 将页面、素材、API 和数据库初始化脚本打包为一个可执行 JAR。
 
-## 本地预览
+[鸣添科技官网](https://mt.i-mingtian.com/) · [CMS 运行与联调指南](docs/CMS运行与联调.md)
 
-在项目根目录执行：
+## 当前功能
 
-```powershell
-npx --yes serve dist -l 8765
+| 模块 | 使用场景 |
+| --- | --- |
+| 公司动态 | 在同一入口管理文章和分类。支持富文本、封面、实时预览、草稿、定时发布和下架。文章列表标记精选、首页推荐和置顶。保存新的精选后会自动替换原精选，全站最多保留一篇。 |
+| 招聘职位 | 维护职位与投递方式。编辑器支持富文本、快捷要点、字数统计和实时预览。开放职位可以通过站内表单投递，简历可附 PDF，最多 5 MB。 |
+| 站点配置与媒体库 | 维护首页轮播、导航、内页文案和图片。支持上传图片，以及替换企业简介的 MP4 视频，视频上限 20 MB。 |
+| 鸡场与产业地图 | 按省维护鸡场、位置、鸡苗数和日常产量。官网首页从 CMS 读取按省汇总的数据，支持热力地图、地区搜索、下拉选择和悬浮详情。 |
+| 合作意向与邮件 | 联系表单支持全国省、市、区县三级选择，提交后在后台查看与处理。配置 SMTP 后，合作意向和招聘申请由邮件队列分别投递到指定邮箱。 |
+
+## 本地启动
+
+准备 **JDK 21**、Bash、curl 和常用命令行工具。Windows 可在 WSL 中运行。已有 Maven 3.9 可直接使用，启动脚本也可以自动下载并校验 Maven。首次构建需要访问 Maven Central。
+
+在项目根目录运行启动脚本。
+
+```bash
+bash scripts/start.sh
 ```
 
-浏览器打开 http://127.0.0.1:8765 。
+脚本首次运行时从 `.env.example` 创建 `.env`，编译后启动服务。SQLite 数据库默认在 `data/cms.sqlite3`，首启自动准备示例内容。
 
-## 目录与文件职责
+- 官网地址 `http://127.0.0.1:8765/`
+- 后台地址 `http://127.0.0.1:8765/admin/`
+- 本地示例账号 `admin`，初始密码 `Mingtian-Local-2026!`
+- 健康检查 `http://127.0.0.1:8765/api/public/health`，正常时返回 `{"status":"ok"}`
 
-```text
-dist/
-  index.html              首页
-  solutions.html          产品与解决方案
-  ecosystem.html          产业生态
-  about.html              企业简介
-  news.html               公司动态
-  join.html               加入我们
-  contact.html            联系我们
-  style.css               全站基础样式，每个页面第一个加载
-  additions.css           布局修正和后加模块，必须排在 style.css 之后
-  coverage-map.css        首页产业规模地图样式，只在首页加载
-  site.js                 全站交互：导航阴影、移动菜单、入场动画、页脚年份
-  coverage-map.js         首页地图绘制与省级数据弹层，只在首页加载
-  assets/                 图片与省级边界数据
-.prettierrc.json          统一代码格式
-.prettierignore           不格式化的文件
-.editorconfig             编辑器缩进与换行
+| 配置项 | 用途 |
+| --- | --- |
+| `CMS_HOST` / `CMS_PORT` | 监听地址与端口。端口占用时可在 `.env` 中修改后重启。 |
+| `CMS_DATA_DIR` | SQLite 持久目录。数据库还保存上传的图片和企业简介视频。 |
+| `CMS_ADMIN_USERNAME` / `CMS_ADMIN_PASSWORD` | 初始化管理员。已有账号的重置流程见联调指南。 |
+| `CMS_SECURE_COOKIE` | 本地 HTTP 使用 `false`，生产 HTTPS 使用 `true`。 |
+| `CMS_INQUIRIES_ENABLED` | 控制官网是否接收合作意向。 |
+| `SPRING_MAIL_*` / `CMS_MAIL_FROM` | 配置 SMTP 连接和发件地址。 |
+| `CMS_INQUIRY_MAIL_TO` / `CMS_APPLICATION_MAIL_TO` | 分别设置合作意向和招聘申请的收件地址。 |
+
+合作意向可单独开启并写入 CMS。开启招聘站内投递需要配置 SMTP 和招聘收件地址。邮件主题采用 `Cooperation-YYYYMMDD-001` 和 `Resume-YYYYMMDD-001`，按北京时间分渠道每日编号，发送重试沿用原编号。页面弹窗显示受理结果。
+
+## 项目结构
+
+| 路径 | 内容 |
+| --- | --- |
+| [`dist/`](dist/) | 门户页面、样式、前端交互与素材。新闻、招聘、地图和表单等功能使用同源 API。 |
+| [`admin/`](admin/) | CMS 登录、列表、编辑器与实时预览。 |
+| [`src/main/java/com/mingtian/cms/`](src/main/java/com/mingtian/cms/) | Spring Boot API、登录与权限、内容管理、上传和邮件队列。 |
+| [`src/main/resources/db/`](src/main/resources/db/) | SQLite 建表、数据迁移及种子数据。 |
+| [`scripts/`](scripts/) | 本地启动与联调脚本。 |
+| [`docs/`](docs/) | 配置项与数据模型清单、运行与联调文档。 |
+
+`dist/` 是门户前端源码目录。完整开发和联调使用 Java 服务。Node.js 仅用于可选的前端格式检查等开发工具。
+
+## 测试
+
+启动独立本地实例后，用 Python 3.9 或更新版本执行 API 回归脚本。脚本会提示输入管理员密码，并在结束后清理测试记录。测试实例请使用独立 SQLite 数据目录，邮件可留空或接入测试邮箱。
+
+```bash
+python3 scripts/smoke-test.py --base-url http://127.0.0.1:8765 --username admin
 ```
 
-`assets/generated/china-provinces.js` 是地图边界数据，来源为 DataV.GeoAtlas。不要手改，也不要格式化。
+回归覆盖登录与权限、文章草稿和发布、招聘、首页图片和合作意向。可从后台编辑一篇文章，保存为草稿后检查官网可见性，再发布并查看结果。[API 与联调说明](docs/CMS运行与联调.md)
 
-七个页面各自复制了页头和页脚。桌面导航有六个栏目，移动菜单多一个「联系我们」。改导航或页脚时，七个 HTML 要一起改。
+## 生产部署
 
-样式覆盖顺序是 `style.css`、`additions.css`、首页再加 `coverage-map.css`。同名选择器以后加载的文件为准。
+使用 JDK 21 和 Maven 构建生产包。
 
-## 代码格式
-
-```powershell
-npm install
-npm run format
+```bash
+mvn -B clean package
 ```
 
-检查是否已格式化：
+产物为 `target/mingtian-cms-1.0.0.jar`。当前生产部署采用 **Nginx HTTPS → Spring Boot 服务 → 持久化 SQLite** 的单实例架构。
 
-```powershell
-npm run format:check
-```
+- 使用 systemd 管理 Java 进程。应用在服务器本机监听，Nginx 转发官网、后台、API 和上传资源。
+- 将 JAR、持久数据目录和服务环境文件分开管理。生产配置使用独立管理员密码，SMTP 专用密码写入受保护的环境文件。
+- 如需通过 Nginx 上传 20 MB 的企业简介视频，站点的 `client_max_body_size` 可设为 `21m`。
+- 当前服务器的自动部署由 systemd 定时检查 GitHub 的 `main`。发现新提交后，服务器拉取代码、构建 JAR、替换程序并重启服务。可用 `journalctl -u mingtian-deploy.service -n 30 --no-pager` 查看构建和部署结果。
 
-格式化只调整排版，不改文案、链接和交互。`china-provinces.js`、依赖目录和 `.openai` 不参与格式化。
-
-## 部署
-
-发布内容就是 `dist` 目录里的静态文件。托管配置在 `.openai/hosting.json`，其中的静态目录指向 `dist`。该配置不进入 Git，本次也不修改。
-
-## 后续结构建议
-
-下面的调整还没有做，需要确认后再动。
-
-1. 页头和页脚抽成两份公共片段，用一个不引入 Vue、React 的静态拼装脚本生成七个页面。生成结果仍输出到 `dist`。
-2. 确认公共片段方案之后，再把 `style.css` 按导航、首页、内页拆开。拆开前必须保持现在的加载顺序，否则后写的修正会被盖掉。
-3. 产品页里的内联样式改成类名。当前内联样式先留着，避免这次调整影响版式。
-4. `style.css` 里有一批早期首页服务环和空状态类名，现有页面已经不再使用。确认没有回退需求后再删除。
-5. `assets` 里有一批页面未引用的图片。确认素材用途后再决定是否归档，不要直接删除。
-6. 首页「AI 养殖大脑」和「智能数字蛋仓」目前由 `additions.css` 末尾的规则临时隐藏。模块源码还在，去掉该规则即可恢复。
-
-## 内容管理后台
-
-- [静态页面可配置项与数据模型清单](docs/静态页面可配置项与数据模型清单.md)
-- [CMS 运行与联调指南](docs/CMS运行与联调.md)
-
-使用 JDK 21 执行 `./scripts/start.sh`，启动门户、管理后台和 SQLite。原文档中的静态预览仅用于查看原页面与静态兜底内容。
+[生产配置、数据备份与 SMTP 指南](docs/CMS运行与联调.md) · [静态页面配置项与数据模型清单](docs/静态页面可配置项与数据模型清单.md)
