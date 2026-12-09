@@ -176,3 +176,40 @@
   border-radius: 18px;
   margin-top: 24px;
 }
+
+.job-detail-page .jd-application {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.job-detail-page .jd-application-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+.job-detail-page .jd-application label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.job-detail-page .jd-application label > :is(input, textarea):not([type="checkbox"]) {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+}
+.job-detail-page .jd-application .jd-application-agree {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.job-detail-page .jd-application-status {
+  color: #17624e;
+}
+.job-detail-page .jd-application-status.is-error {
+  color: #a62430;
+}

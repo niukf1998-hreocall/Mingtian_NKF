@@ -90,3 +90,9 @@ CREATE TABLE IF NOT EXISTS farms (
     daily_eggs INTEGER NOT NULL CHECK (daily_eggs BETWEEN 0 AND 1000000000)
 );
 CREATE INDEX IF NOT EXISTS farms_province ON farms (province_code, name, id);
+
+CREATE TABLE IF NOT EXISTS about_video (
+    slot TEXT PRIMARY KEY CHECK (slot = 'intro'),
+    version TEXT NOT NULL,
+    bytes BLOB NOT NULL CHECK (length(bytes) BETWEEN 1 AND 20971520)
+);

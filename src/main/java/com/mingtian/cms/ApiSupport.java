@@ -90,7 +90,7 @@ final class ApiSupport {
 
         @ExceptionHandler(MaxUploadSizeExceededException.class)
         ResponseEntity<ApiError> fileTooLarge() {
-            return reply(HttpStatus.PAYLOAD_TOO_LARGE, "图片不能超过 5 MB。");
+            return reply(HttpStatus.PAYLOAD_TOO_LARGE, "文件超过允许的上传大小。");
         }
 
         @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

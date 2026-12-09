@@ -76,7 +76,7 @@ function previewPath(key, row) {
 
 function signalChange(module) {
   try {
-    const signal = { site: 'mingtian:site-changed', farms: 'mingtian:coverage-changed' }[module]
+    const signal = { site: 'mingtian:site-changed', aboutVideo: 'mingtian:about-video-changed', farms: 'mingtian:coverage-changed' }[module]
       || 'mingtian:content-changed';
     localStorage.setItem(signal, String(Date.now()) + Math.random());
   } catch {
@@ -739,6 +739,9 @@ function rowActions(key, row) {
     previewPath(key, row) && !['draft', 'offline'].includes(row.status)
       ? previewLink(previewPath(key, row), '前台 ↗') : null
   );
+  if (key === 'site' && row.key === 'about-intro') {
+    result.prepend(button('更换视频', openAboutVideo, 'tiny'));
+  }
   const status = quickStatus(key, row);
   if (status) {
     const [label, value] = status;
@@ -800,10 +803,10 @@ function rowCells(key, row) {
       ];
     case 'site':
       return [
-        cellTitle(row.key === 'home-hero' ? '首页 · 首屏轮播背景' : row.title || row.key,
+        cellTitle(row.key === 'about-intro' ? '企业简介 · 介绍视频' : row.key === 'home-hero' ? '首页 · 首屏轮播背景' : row.title || row.key,
           row.key === 'home-hero' ? row.title : row.key === row.title ? '' : row.key),
-        display(SITE_KIND[row.kind]),
-        thumbnail(row.imageUrl) || display(row.text || row.href || row.subtitle || row.title),
+        row.key === 'about-intro' ? '视频' : display(SITE_KIND[row.kind]),
+        (row.key === 'about-intro' && row.imageUrl === '/assets/generated/sorting.webp' ? null : thumbnail(row.imageUrl)) || display(row.text || row.href || row.subtitle || row.title),
         sitePage(row) === 'archive' ? '模板隐藏' : badge(row.enabled ? 'enabled' : 'disabled')
       ];
     case 'farms':
@@ -961,6 +964,7 @@ function siteEditorFields(row, newKind) {
       return { ...input, label: contactValueLabels[key], type: key === 'recruitment-email' ? 'email' : 'textarea',
         max: key === 'recruitment-email' ? 254 : input.max };
     }
+    if (input.name === 'imageUrl' && key === 'about-intro') return { ...input, label: '视频封面', emptyLabel: '取消自定义封面' };
     if (input.name === 'imageUrl' && key.startsWith('app-')) return { ...input, label: '下载二维码' };
     if (input.name === 'href' && key === 'inquiry-privacy') return { ...input, label: '完整隐私政策链接' };
     if (input.name === 'enabled') return { ...input, label: '在官网启用' };
@@ -1291,7 +1295,8 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       const notice = page === 'archive' ? '此位置属于已隐藏的旧模板，官网当前不会显示。'
         : row?.kind === 'section' ? '开启后展示已发布且标记为首页推荐的新闻。'
         : row?.kind === 'banner' ? '启用后加入轮播，数字越小越先展示。全部停用时首屏使用纯色背景。吉祥物由「首页 · 首屏吉祥物」单独控制。'
-        : row?.kind === 'image'
+        : row?.key === 'about-intro' ? '在列表点击「更换视频」上传 MP4，此处可调整封面或显示状态。'
+                : row?.kind === 'image'
                 ? '停用会隐藏图片，重新启用可恢复。启用时清除替换才会使用模板原图。'
                 : '停用会保留该配置供以后重新启用。';
       guidance = node('div', { class: 'editor-context full' }, node('strong', {}, SITE_PAGES[page]),
@@ -1424,6 +1429,24 @@ async function pickerRows() {
   }
 }
 
+function openAboutVideo() {
+  const dialog = byId('editor');
+  dialog.classList.remove('article-editor');
+  const upload = node('input', { id: 'about-video-file', type: 'file', accept: 'video/mp4,.mp4', required: true });
+  editorState = { key: 'aboutVideo', upload };
+  byId('editor-title').textContent = '更换企业简介视频';
+  byId('editor-submit').textContent = '上传并替换';
+  byId('editor-submit').disabled = false;
+  feedback('editor-error');
+  byId('editor-fields').replaceChildren(node('div', { class: 'field full' },
+    node('label', { for: upload.id }, '新视频'),
+    upload,
+    node('small', {}, '支持 MP4，最多 20 MB。上传成功后会替换官网当前视频。'),
+    previewLink('/about.html#about-title', '查看当前视频 ↗')
+  ));
+  dialog.showModal();
+}
+
 function openUpload() {
   byId('editor').classList.remove('article-editor');
   const upload = fileControl({ id: 'standalone-file', required: true });
@@ -1431,6 +1454,7 @@ function openUpload() {
   const state = { key: 'media', upload, previewUrl: '' };
   editorState = state;
   byId('editor-title').textContent = '上传图片';
+  byId('editor-submit').textContent = '上传图片';
   byId('editor-submit').disabled = false;
   feedback('editor-error');
   byId('editor-fields').replaceChildren(
@@ -1468,6 +1492,13 @@ byId('editor-form').addEventListener('submit', async (event) => {
   try {
     if (key === 'media') {
       await uploadFile(current.upload.files[0]);
+    } else if (key === 'aboutVideo') {
+      const file = current.upload.files[0];
+      if (!file || !/\.mp4$/i.test(file.name)) throw new Error('请选择 MP4 视频。');
+      if (file.size > 20 * 1024 * 1024) throw new Error('视频不能超过 20 MB。');
+      const form = new FormData();
+      form.append('file', file);
+      await request('/about-video', { method: 'POST', body: form });
     } else {
       const body = row && key === 'site' ? recordPayload(key, row) : {};
       for (const [name, value] of Object.entries(read)) body[name] = value();
@@ -1477,7 +1508,7 @@ byId('editor-form').addEventListener('submit', async (event) => {
     if (key === 'site' && !row) pageState('site').pageKey = sitePage({ kind: read.kind(), key: read.key() });
     if (key !== 'media' && key !== 'inquiries') signalChange(key);
     if (editorState === current && byId('editor').open) byId('editor').close();
-    toast(key === 'media' ? '图片已上传。' : key === 'site' && !read.enabled?.()
+    toast(key === 'aboutVideo' ? '企业简介视频已替换。' : key === 'media' ? '图片已上传。' : key === 'site' && !read.enabled?.()
       ? '配置已保存，当前处于停用状态。' : '已保存。');
     if (route === key) renderList(key);
     else if (route === 'overview') showOverview();

@@ -84,7 +84,26 @@
     return "mailto:" + email + "?subject=" + encodeURIComponent("应聘" + title + " + 姓名");
   }
 
-  function applyBlock(job, email) {
+  function applyBlock(job, email, formEnabled) {
+    if (formEnabled) return `<section class="jd-apply" aria-labelledby="application-title">
+        <h2 id="application-title">职位申请</h2>
+        <form class="jd-application" data-application data-job-id="${escapeHtml(job.id)}">
+          <div class="jd-application-fields">
+            <label>姓名 <input name="name" autocomplete="name" maxlength="80" required></label>
+            <label>联系电话 <input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label>
+            <label>联系邮箱 <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>简历（选填，PDF，最多 5 MB） <input name="resume" type="file" accept="application/pdf,.pdf"></label>
+          </div>
+          <label>自我介绍（选填） <textarea name="introduction" rows="4" maxlength="2000"></textarea></label>
+          <label class="jd-application-agree"><input name="privacyAgree" type="checkbox" required>
+            同意将上述资料及简历发送至鸣添招聘邮箱，仅用于本次招聘联系和筛选。
+          </label>
+          <div class="jd-actions">
+            <button type="submit" class="btn btn--primary">提交申请</button>
+            <p class="jd-application-status" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>`;
     if (!email) {
       return `<section class="jd-apply"><h2>简历投递</h2><p class="jd-mail-missing">该职位暂未公布招聘邮箱，暂时无法发送简历。</p></section>`;
     }
@@ -112,7 +131,7 @@
     root.innerHTML = `<div class="jd-state"><h1>${escapeHtml(job.title)}</h1><p>该职位已结束招聘，感谢您的关注。</p><a class="jd-back" href="${backUrl()}">返回职位列表</a></div>`;
   }
 
-  function renderJob(job, email) {
+  function renderJob(job, email, formEnabled) {
     document.title = job.title + " | 鸣添科技";
     const cover = window.MingtianPortal.imageUrl(job.coverImage);
     root.innerHTML = `<header class="jd-head">
@@ -124,7 +143,7 @@
       ${section("任职要求", job.requirements)}
       ${section("加分项", job.bonus)}
       ${section("福利待遇", job.benefits)}
-      ${applyBlock(job, email)}
+      ${applyBlock(job, email, formEnabled)}
       <p class="jd-return"><a class="jd-back" href="${backUrl()}">返回职位列表</a></p>`;
   }
 
@@ -155,7 +174,12 @@
 
   async function render() {
     try {
-      const [result, settings] = await Promise.all([api.getById(id), api.getSettings()]);
+      const [result, settings, application] = await Promise.all([
+        api.getById(id),
+        api.getSettings(),
+        window.MingtianPortal.request('/applications/settings', { signal: AbortSignal.timeout?.(8000) })
+          .catch(() => null),
+      ]);
       if (result.state === "closed" && result.job) {
         renderClosed(result.job);
         return;
@@ -164,11 +188,57 @@
         renderUnavailable();
         return;
       }
-      renderJob(result.job, api.resolveEmail(result.job, settings));
+      renderJob(result.job, api.resolveEmail(result.job, settings), application?.enabled === true);
     } catch (error) {
       showError();
     }
   }
+
+  root.addEventListener("submit", async (event) => {
+    const form = event.target.closest("[data-application]");
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    if (button.disabled) return;
+    const status = form.querySelector('[role="status"]');
+    const fields = new FormData(form);
+    const resume = fields.get("resume");
+    status.classList.remove("is-error");
+    if (resume.size && (!/\.pdf$/i.test(resume.name) || resume.size > 5 * 1024 * 1024)) {
+      status.classList.add("is-error");
+      status.textContent = "请选择不超过 5 MB 的 PDF 简历。";
+      return;
+    }
+    const body = new FormData();
+    body.append("application", new Blob([JSON.stringify({
+      jobId: form.dataset.jobId,
+      name: fields.get("name").trim(),
+      phone: fields.get("phone").trim(),
+      email: fields.get("email").trim(),
+      introduction: fields.get("introduction").trim(),
+      privacyAgree: fields.has("privacyAgree"),
+    })], { type: "application/json" }));
+    if (resume.size) body.append("resume", resume);
+    button.disabled = true;
+    button.textContent = "正在提交…";
+    status.textContent = "";
+    try {
+      const result = await window.MingtianPortal.request("/applications", {
+        method: "POST", body, signal: AbortSignal.timeout?.(15000),
+      });
+      if (!result?.id) throw new Error();
+      form.reset();
+      status.textContent = "申请已提交，编号 " + result.id + "。如需进一步沟通，我们会联系你。";
+    } catch (error) {
+      status.classList.add("is-error");
+      status.textContent = [400, 403, 404, 413, 429].includes(error.status)
+        ? error.message
+        : "暂时无法确认提交结果，填写内容已保留。";
+    } finally {
+      button.disabled = false;
+      button.textContent = "提交申请";
+    }
+  });
 
   root.addEventListener("click", (event) => {
     if (event.target.closest("[data-job-retry]")) render();
