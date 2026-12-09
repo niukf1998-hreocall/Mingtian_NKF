@@ -186,6 +186,11 @@ class ContentStore {
                 .addValue("isFeatured", article.isFeatured())
                 .addValue("isRecommended", article.isRecommended())
                 .addValue("isPinned", article.isPinned());
+            if (article.isFeatured()) {
+                // The controller transaction rolls this back if saving the replacement fails.
+                sql.sql("UPDATE articles SET is_featured = 0 WHERE is_featured = 1 AND id <> :id")
+                    .param("id", article.id()).update();
+            }
             int affected = sql.sql(statement).paramSource(params).update();
             if (affected == 0 && category(article.categoryId()).isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "所选分类不存在");

@@ -7,8 +7,6 @@
   const popup = section.querySelector('.coverage-popup');
   const heading = popup.querySelector('h3');
   const closeButton = popup.querySelector('.coverage-close');
-  const legend = section.querySelector('.coverage-legend');
-  const scale = legend.querySelector('.coverage-legend-scale');
   const total = section.querySelector('[data-coverage-total]');
   const format = new Intl.NumberFormat('zh-CN');
   const compact = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
@@ -135,11 +133,6 @@
         if (data) button.style.setProperty('--coverage-fill', heatColor(data.farms, low, high));
         else button.style.removeProperty('--coverage-fill');
       }
-      scale.hidden = !values.length;
-      if (values.length) {
-        scale.querySelector('[data-bound="low"]').textContent = format.format(low) + ' 家';
-        scale.querySelector('[data-bound="high"]').textContent = format.format(high) + ' 家';
-      }
       const chicks = values.reduce((sum, row) => sum + row.chicks, 0);
       const unit = document.createElement('span');
       unit.textContent = chicks >= 10000 ? '万羽' : '羽';
@@ -174,6 +167,5 @@
   }, 30000);
   new ResizeObserver(position).observe(board);
   svg.removeAttribute('hidden');
-  legend.hidden = false;
   refresh();
 })();
