@@ -80,7 +80,7 @@
   const site = request("/site")
     .then((rows) => Array.isArray(rows) ? rows : [])
     .catch(() => []);
-  window.MingtianPortal = { request, imageUrl, linkUrl, site };
+  window.MingtianPortal = { request, imageUrl, linkUrl, site, applyFraming };
 
   function applyNavigation(rows) {
     if (!rows.length) return;
@@ -125,6 +125,20 @@
     }
   }
 
+  function applyFraming(node, framing, background = false) {
+    const prefix = background ? "background" : "object";
+    const sizing = background ? "background-size" : "object-fit";
+    const valid = framing && ["cover", "contain"].includes(framing.fit)
+      && [framing.x, framing.y].every((value) => Number.isInteger(value) && value >= 0 && value <= 100);
+    if (valid) {
+      node.style.setProperty(sizing, framing.fit);
+      node.style.setProperty(prefix + "-position", `${framing.x}% ${framing.y}%`);
+    } else if (background) {
+      node.style.removeProperty(sizing);
+      node.style.removeProperty(prefix + "-position");
+    }
+  }
+
   function applyImage(node, row, background = false, restoreOriginal = true) {
     const version = String((Number(node.dataset.cmsImageVersion) || 0) + 1);
     node.dataset.cmsImageVersion = version;
@@ -138,6 +152,7 @@
       return;
     }
 
+    applyFraming(node, row?.imageFraming, background);
     const url = imageUrl(row?.imageUrl);
     const fallback = background && restoreOriginal ? imageUrl(node.dataset.cmsDefaultBackground) : "";
     const selected = url || fallback;
