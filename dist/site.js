@@ -67,4 +67,113 @@
     });
   }
 
+  /* APP 下载弹窗：优先使用后台配置，未开放时保留原状态。 */
+  let appDownloadDialog = null;
+  let appDownloadTrigger = null;
+
+  function appDownloadSettings(rows) {
+    function platform(key) {
+      const row = rows.find((item) => item.kind === 'contact' && item.key === 'app-' + key);
+      return {
+        enabled: row?.enabled === true,
+        url: window.MingtianPortal.linkUrl(row?.href),
+        qr: window.MingtianPortal.imageUrl(row?.imageUrl)
+      };
+    }
+    return { ios: platform('ios'), android: platform('android') };
+  }
+
+  function fillAppPlatform(card, label, platform) {
+    const heading = document.createElement('h3');
+    heading.textContent = label;
+    card.append(heading);
+    const available = platform.enabled && (platform.url || platform.qr);
+    if (!available) {
+      const status = document.createElement('p');
+      status.className = 'app-download-status';
+      status.textContent = '即将开放下载';
+      card.append(status);
+      return;
+    }
+    if (platform.qr) {
+      const image = document.createElement('img');
+      image.src = platform.qr;
+      image.alt = label + '下载二维码';
+      card.append(image);
+    }
+    if (platform.url) {
+      const link = document.createElement('a');
+      link.href = platform.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = '前往下载';
+      card.append(link);
+    }
+  }
+
+  function createAppDownload(rows) {
+    const settings = appDownloadSettings(rows);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'app-download';
+    dialog.setAttribute('aria-labelledby', 'app-download-title');
+    const panel = document.createElement('div');
+    panel.className = 'app-download-panel';
+    panel.innerHTML =
+      '<button type="button" class="app-download-close" aria-label="关闭">×</button>' +
+      '<h2 id="app-download-title">下载鸣添 APP</h2>' +
+      '<p class="app-download-lead">一站式蛋鸡智养数字平台</p>';
+    const platforms = document.createElement('div');
+    platforms.className = 'app-download-platforms';
+    const ios = document.createElement('section');
+    ios.className = 'app-download-card';
+    fillAppPlatform(ios, 'iOS 版本', settings.ios);
+    const android = document.createElement('section');
+    android.className = 'app-download-card';
+    fillAppPlatform(android, 'Android 版本', settings.android);
+    platforms.append(ios, android);
+    panel.append(platforms);
+    dialog.append(panel);
+    dialog.querySelector('.app-download-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      document.documentElement.classList.remove('app-download-lock');
+      const target = appDownloadTrigger?.getClientRects().length
+        ? appDownloadTrigger
+        : document.querySelector('.header-action.app-download-open');
+      target?.focus({ preventScroll: true });
+      appDownloadTrigger = null;
+    });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      const focusable = [...dialog.querySelectorAll('button, a[href]')];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if ((event.shiftKey && document.activeElement === first) ||
+          (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
+    document.body.append(dialog);
+    return dialog;
+  }
+
+  async function openAppDownload(trigger) {
+    const rows = await window.MingtianPortal.site;
+    if (appDownloadDialog?.open) return;
+    appDownloadDialog?.remove();
+    appDownloadDialog = createAppDownload(rows);
+    appDownloadTrigger = mobilePanel?.contains(trigger) ? menuBtn : trigger;
+    closeMenu();
+    appDownloadDialog.showModal();
+    document.documentElement.classList.add('app-download-lock');
+    appDownloadDialog.querySelector('.app-download-close').focus({ preventScroll: true });
+  }
+
+  document.querySelectorAll('.app-download-open').forEach((trigger) => {
+    trigger.addEventListener('click', () => openAppDownload(trigger));
+  });
 })();
