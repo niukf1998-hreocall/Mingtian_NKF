@@ -69,6 +69,8 @@
   stroke-width: 0.8;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
+  /* Keyboard focus is shown by the province boundary below. */
+  outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 .coverage-provinces path:hover,
@@ -76,7 +78,6 @@
 .coverage-provinces path[aria-pressed='true'] {
   stroke: #113f74;
   stroke-width: 1.35;
-  outline: none;
 }
 .coverage-labels {
   pointer-events: none;
