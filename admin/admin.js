@@ -232,6 +232,21 @@ const config = {
       field('dailyEggs', '日产量（枚/日）', 'number', { required: true, min: 0, max: 1000000000 })
     ]
   },
+  knowledge: {
+    title: '智能伙伴知识库',
+    singular: '问答',
+    icon: '◇',
+    description: '维护官网智能伙伴的问答和匹配关键词。',
+    statuses: ['enabled', 'disabled'],
+    columns: ['标准问题', '关键词', '状态', '排序', '操作'],
+    fields: [
+      field('question', '标准问题', 'text', { required: true, max: 160, wide: true }),
+      field('keywords', '匹配关键词', 'text', { max: 400, wide: true, hint: '使用逗号分隔，每个关键词至少两个字符，例如 咨询,合作,商务。' }),
+      field('answer', '回答', 'textarea', { required: true, max: 3000, wide: true, rows: 7 }),
+      field('sortOrder', '排序', 'number', { default: 0, hint: '数字越小，越优先显示在常见问题和同分答案中。' }),
+      field('enabled', '启用', 'checkbox', { default: true })
+    ]
+  },
   inquiries: {
     title: '合作意向',
     singular: '合作意向',
@@ -727,7 +742,7 @@ function renderRoute(focus = false) {
 }
 
 function recordTitle(row) {
-  return row.title || row.name || row.contactName || row.originalName || row.key || row.id;
+  return row.title || row.question || row.name || row.contactName || row.originalName || row.key || row.id;
 }
 
 function quickStatus(key, row) {
@@ -822,6 +837,8 @@ function rowCells(key, row) {
         (row.key === 'about-intro' && row.imageUrl === '/assets/generated/sorting.webp' ? null : thumbnail(row.imageUrl)) || display(row.text || row.href || row.subtitle || row.title),
         sitePage(row) === 'archive' ? '模板隐藏' : badge(row.enabled ? 'enabled' : 'disabled')
       ];
+    case 'knowledge':
+      return [cellTitle(row.question), display(row.keywords), badge(row.enabled ? 'enabled' : 'disabled'), String(row.sortOrder)];
     case 'farms':
       return [
         cellTitle(row.name, row.location),
@@ -960,11 +977,14 @@ function siteEditorFields(row, newKind) {
   const contactFields = {
     'recruitment-email': ['text', 'enabled'],
     'recruitment-notice': ['text', 'enabled'],
-    'inquiry-privacy': ['text', 'href', 'enabled']
+    'inquiry-privacy': ['text', 'href', 'enabled'],
+    'app-ios': ['imageUrl', 'href', 'enabled'],
+    'app-android': ['imageUrl', 'href', 'enabled']
   };
   const contactValueLabels = {
     'recruitment-email': '招聘邮箱', 'recruitment-notice': '招聘提示', 'inquiry-privacy': '数据使用说明'
   };
+  const download = key === 'app-ios' || key === 'app-android';
   const names = [...(row ? [] : ['kind', 'key']), ...(contactFields[key] || allowed[kind])];
   return SITE_FIELDS.filter(({ name }) => names.includes(name)).map((input) => {
     if (input.name === 'key' || input.name === 'kind') {
@@ -975,6 +995,8 @@ function siteEditorFields(row, newKind) {
         max: key === 'recruitment-email' ? 254 : input.max };
     }
     if (input.name === 'imageUrl' && key === 'about-intro') return { ...input, label: '视频封面', emptyLabel: '取消自定义封面' };
+    if (download && input.name === 'href') return { ...input, label: '下载链接', hint: '填写 App Store 或官方 HTTPS 下载地址。' };
+    if (download && input.name === 'imageUrl') return { ...input, label: '下载二维码' };
     if (input.name === 'href' && key === 'inquiry-privacy') return { ...input, label: '完整隐私政策链接' };
     if (input.name === 'enabled') return { ...input, label: '在官网启用' };
     if (input.name === 'title') {
@@ -1532,6 +1554,7 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
         : row?.kind === 'section' ? '开启后展示已发布且标记为首页推荐的新闻。'
         : row?.kind === 'banner' ? '启用后加入轮播，数字越小越先展示。全部停用时首屏使用纯色背景。吉祥物由「首页 · 首屏吉祥物」单独控制。'
         : row?.key === 'about-intro' ? '在列表点击「更换视频」上传 MP4，此处可调整封面或显示状态。'
+                : row?.key.startsWith('app-') ? '启用后，下载弹窗将展示已填写的链接或二维码。'
                 : row?.kind === 'image'
                 ? '停用会隐藏图片，重新启用可恢复。启用时清除替换才会使用模板原图。'
                 : '停用会保留该配置供以后重新启用。';

@@ -318,12 +318,13 @@
       image: '[data-cms-video="' + selectorKey + '"], [data-cms-image="' + selectorKey + '"], [data-cms-background="' + selectorKey + '"], [data-scene-panel="' + CSS.escape(key.slice("home-app-".length)) + '"] .da-frame',
       text: '[data-cms-copy="' + selectorKey + '"]',
       section: "#updates",
-      contact: key === "inquiry-privacy" ? "#privacy-policy" : key === "business-contact" ? "[data-business-contact]" : "#positions"
+      contact: key.startsWith("app-") ? ".header-action.app-download-open" : key === "inquiry-privacy" ? "#privacy-policy" : key === "business-contact" ? "[data-business-contact]" : "#positions"
     };
     const target = [...document.querySelectorAll(targets[kind])].find((item) => item.getClientRects().length);
     if (target) {
       target.classList.add("cms-preview-target");
       target.scrollIntoView({ block: "center" });
+      if (kind === "contact" && key.startsWith("app-")) target.click();
     }
   }
 

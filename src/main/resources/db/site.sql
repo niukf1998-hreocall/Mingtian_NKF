@@ -103,3 +103,37 @@ DELETE FROM site_entries
    AND NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 4);
 INSERT OR IGNORE INTO site_seed_versions(version) VALUES (4);
 COMMIT;
+
+-- Restore the two header download slots. Version 4 retired these rows on older deployments.
+BEGIN;
+INSERT OR IGNORE INTO site_entries(id,kind,entry_key,title,enabled,sort_order)
+SELECT 'download-ios','contact','app-ios','iOS 版本',0,10
+WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 5);
+INSERT OR IGNORE INTO site_entries(id,kind,entry_key,title,enabled,sort_order)
+SELECT 'download-android','contact','app-android','Android 版本',0,20
+WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 5);
+INSERT OR IGNORE INTO site_seed_versions(version) VALUES (5);
+COMMIT;
+
+CREATE TABLE IF NOT EXISTS companion_knowledge (
+    id TEXT PRIMARY KEY NOT NULL,
+    question TEXT NOT NULL,
+    keywords TEXT NOT NULL DEFAULT '',
+    answer TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS companion_knowledge_display ON companion_knowledge(enabled, sort_order, id);
+
+BEGIN;
+INSERT OR IGNORE INTO companion_knowledge(id,question,keywords,answer,sort_order)
+SELECT 'seed-services','鸣添有哪些服务？','服务,产品,解决方案,4+1','鸣添提供智能硬件、养殖大脑、生态集采、销售兜底与供应链金融五项核心服务。可在产品与解决方案页了解各项服务。',10
+WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 6);
+INSERT OR IGNORE INTO companion_knowledge(id,question,keywords,answer,sort_order)
+SELECT 'seed-contact','怎么联系鸣添合作？','联系,合作,商务,采购,供应商','请在联系我们页面选择合作意向，填写联系人、地区和需求后提交。提交后可保留受理编号。',20
+WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 6);
+INSERT OR IGNORE INTO companion_knowledge(id,question,keywords,answer,sort_order)
+SELECT 'seed-recruitment','如何查看招聘职位？','招聘,职位,求职,简历,应聘','请在加入我们页面查看招聘中的岗位。打开职位详情，可以查看任职要求和当前投递方式。',30
+WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 6);
+INSERT OR IGNORE INTO site_seed_versions(version) VALUES (6);
+COMMIT;
