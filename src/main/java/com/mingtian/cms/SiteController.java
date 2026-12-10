@@ -31,8 +31,12 @@ class SiteController {
     private static final Pattern KEY = Pattern.compile("[a-z0-9][a-z0-9_-]{0,99}");
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]{0,79}");
     private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final String ENTRIES = """
+            SELECT site_entries.*, framing.fit, framing.position_x, framing.position_y
+            FROM site_entries LEFT JOIN site_image_framing framing ON framing.entry_id = site_entries.id
+            """;
     private static final String FILTER = """
-            FROM site_entries WHERE (? = '' OR kind = ?)
+            WHERE (? = '' OR kind = ?)
             AND (entry_key || ' ' || title || ' ' || subtitle || ' ' || text) LIKE ? ESCAPE '!'
             """;
     private static final String ORDER = " ORDER BY kind, sort_order, entry_key";
@@ -51,7 +55,7 @@ class SiteController {
 
     @GetMapping("/api/public/site")
     List<SiteEntry> publicSite() {
-        return db.query("SELECT * FROM site_entries" + ORDER, ENTRY).stream()
+        return db.query(ENTRIES + ORDER, ENTRY).stream()
                 .map(SiteEntry::publicView).toList();
     }
 
@@ -66,15 +70,15 @@ class SiteController {
             throw SiteInput.invalid("未知的站点配置类别");
         }
         String query = SiteInput.search(q);
-        Long total = db.queryForObject("SELECT COUNT(*) " + FILTER, Long.class, kind, kind, query);
-        List<SiteEntry> items = db.query("SELECT * " + FILTER + ORDER + " LIMIT ? OFFSET ?", ENTRY,
+        Long total = db.queryForObject("SELECT COUNT(*) FROM site_entries " + FILTER, Long.class, kind, kind, query);
+        List<SiteEntry> items = db.query(ENTRIES + FILTER + ORDER + " LIMIT ? OFFSET ?", ENTRY,
                 kind, kind, query, pageSize, (page - 1L) * pageSize);
         return Map.of("items", items, "total", total, "page", page, "pageSize", pageSize);
     }
 
     @GetMapping("/api/admin/site/{id}")
     SiteEntry get(@PathVariable String id) {
-        return db.query("SELECT * FROM site_entries WHERE id = ?", ENTRY, id).stream()
+        return db.query(ENTRIES + " WHERE id = ?", ENTRY, id).stream()
                 .findFirst().orElseThrow(() -> SiteInput.missing("站点配置不存在"));
     }
 
@@ -86,7 +90,8 @@ class SiteController {
         if (insert(entry) == 0) {
             throw duplicate();
         }
-        return entry;
+        saveFraming(entry.id(), input);
+        return get(entry.id());
     }
 
     @PutMapping("/api/admin/site/{id}")
@@ -103,7 +108,9 @@ class SiteController {
             get(id);
             throw duplicate();
         }
-        return entry;
+        if (entry.allowsFraming()) saveFraming(id, input);
+        else db.update("DELETE FROM site_image_framing WHERE entry_id=?", id);
+        return get(id);
     }
 
     @DeleteMapping("/api/admin/site/{id}")
@@ -157,10 +164,38 @@ class SiteController {
         }
         String href = safeHref(SiteInput.text(input, "href", 1_000, false));
         String image = MediaUrls.validate(SiteInput.text(input, "imageUrl", 1_000, false), db);
-        return new SiteEntry(id, kind, key, SiteInput.text(input, "title", 200, kind.equals("nav") || kind.equals("banner")),
+        SiteEntry entry = new SiteEntry(id, kind, key, SiteInput.text(input, "title", 200, kind.equals("nav") || kind.equals("banner")),
                 SiteInput.text(input, "subtitle", 1_000, false), text, image,
                 SiteInput.text(input, "imageAlt", 200, false), href, SiteInput.flag(input, "enabled", true),
-                SiteInput.sortOrder(input));
+                SiteInput.sortOrder(input), null);
+        if (input.hasNonNull("imageFraming") && !entry.allowsFraming()) {
+            throw SiteInput.invalid("该位置不支持图片取景设置");
+        }
+        return entry;
+    }
+
+    private void saveFraming(String id, JsonNode input) {
+        JsonNode value = input.get("imageFraming");
+        if (value == null) return;
+        if (value.isNull()) {
+            db.update("DELETE FROM site_image_framing WHERE entry_id=?", id);
+            return;
+        }
+        String fit = SiteInput.text(value, "fit", 7, true);
+        if (!Set.of("cover", "contain").contains(fit)) throw SiteInput.invalid("请选择有效的图片适配方式");
+        db.update("""
+                INSERT INTO site_image_framing(entry_id, fit, position_x, position_y) VALUES (?, ?, ?, ?)
+                ON CONFLICT(entry_id) DO UPDATE SET fit=excluded.fit,
+                    position_x=excluded.position_x, position_y=excluded.position_y
+                """, id, fit, position(value, "x"), position(value, "y"));
+    }
+
+    private static int position(JsonNode value, String key) {
+        JsonNode number = value.path(key);
+        if (!number.isIntegralNumber() || !number.canConvertToInt() || number.intValue() < 0 || number.intValue() > 100) {
+            throw SiteInput.invalid("图片取景位置必须为 0 至 100 的整数");
+        }
+        return number.intValue();
     }
 
     private static String safeHref(String href) {
@@ -188,13 +223,21 @@ class SiteController {
     private static SiteEntry row(ResultSet row) throws SQLException {
         return new SiteEntry(row.getString("id"), row.getString("kind"), row.getString("entry_key"),
                 row.getString("title"), row.getString("subtitle"), row.getString("text"), row.getString("image_url"),
-                row.getString("image_alt"), row.getString("href"), row.getBoolean("enabled"), row.getInt("sort_order"));
+                row.getString("image_alt"), row.getString("href"), row.getBoolean("enabled"), row.getInt("sort_order"),
+                row.getString("fit") == null ? null : new ImageFraming(row.getString("fit"),
+                        row.getInt("position_x"), row.getInt("position_y")));
     }
 
+    record ImageFraming(String fit, int x, int y) {}
+
     record SiteEntry(String id, String kind, String key, String title, String subtitle, String text, String imageUrl,
-                     String imageAlt, String href, boolean enabled, int sortOrder) {
+                     String imageAlt, String href, boolean enabled, int sortOrder, ImageFraming imageFraming) {
+        boolean allowsFraming() {
+            return kind.equals("banner") || kind.equals("image") && !key.equals("about-intro");
+        }
+
         SiteEntry publicView() {
-            return enabled ? this : new SiteEntry(id, kind, key, "", "", "", "", "", "", false, sortOrder);
+            return enabled ? this : new SiteEntry(id, kind, key, "", "", "", "", "", "", false, sortOrder, null);
         }
     }
 }

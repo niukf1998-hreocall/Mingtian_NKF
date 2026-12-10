@@ -80,6 +80,7 @@ const mingtianDigitalMedia = {
         hideImage();
         return;
       }
+      window.MingtianPortal.applyFraming(image, row?.imageFraming);
       const replacement = window.MingtianPortal.imageUrl(row?.imageUrl);
       if (!replacement) return;
       const preload = new Image();

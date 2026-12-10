@@ -1,5 +1,6 @@
 package com.mingtian.cms;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -19,6 +20,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -30,8 +33,11 @@ class AboutVideoController {
     private static final Set<String> BRANDS = Set.of("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ");
     private final JdbcTemplate db;
 
-    AboutVideoController(JdbcTemplate db) {
+    private final SiteController site;
+
+    AboutVideoController(JdbcTemplate db, SiteController site) {
         this.db = db;
+        this.site = site;
     }
 
     @GetMapping("/api/public/about-video")
@@ -39,6 +45,25 @@ class AboutVideoController {
         String url = db.query("SELECT version FROM about_video WHERE slot='intro'", (rs, i) -> url(rs.getString(1)))
             .stream().findFirst().orElse(DEFAULT_URL);
         return Map.of("url", url);
+    }
+
+    @PostMapping(path = "/api/admin/site/{id}/video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional(rollbackFor = IOException.class)
+    Map<String, String> saveSiteVideo(@PathVariable String id, @RequestPart("settings") JsonNode settings,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @RequestParam(defaultValue = "false") boolean restore) throws IOException {
+        var entry = site.get(id);
+        if (!entry.kind().equals("image") || !entry.key().equals("about-intro")) {
+            throw SiteInput.missing("该位置不支持视频");
+        }
+        if (!entry.kind().equals(settings.path("kind").asText()) || !entry.key().equals(settings.path("key").asText())) {
+            throw SiteInput.invalid("不能更改企业简介视频的配置位置");
+        }
+        if (restore && file != null) throw SiteInput.invalid("请选择上传视频或恢复默认视频");
+        site.update(id, settings);
+        if (file != null) return replace(file);
+        if (restore) db.update("DELETE FROM about_video WHERE slot='intro'");
+        return current();
     }
 
     @PostMapping(path = "/api/admin/about-video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

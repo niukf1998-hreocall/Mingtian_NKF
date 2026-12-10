@@ -137,3 +137,14 @@ SELECT 'seed-recruitment','如何查看招聘职位？','招聘,职位,求职,�
 WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 6);
 INSERT OR IGNORE INTO site_seed_versions(version) VALUES (6);
 COMMIT;
+
+CREATE TABLE IF NOT EXISTS site_image_framing (
+    entry_id TEXT PRIMARY KEY NOT NULL REFERENCES site_entries(id) ON DELETE CASCADE,
+    fit TEXT NOT NULL CHECK (fit IN ('cover', 'contain')),
+    position_x INTEGER NOT NULL CHECK (position_x BETWEEN 0 AND 100),
+    position_y INTEGER NOT NULL CHECK (position_y BETWEEN 0 AND 100)
+);
+
+-- The existing introduction row controls the video and its poster.
+INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
+VALUES ('about-intro-video', 'image', 'about-intro', '企业简介 · 介绍视频');
