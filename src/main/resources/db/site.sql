@@ -177,3 +177,6 @@ SET question = '如何联系鸣添招聘？',
     answer = '请前往「加入我们」查看鸣添已公开的招聘联系方式。'
 WHERE id = 'seed-recruitment' AND question = '如何查看招聘职位？'
   AND answer = '请在加入我们页面查看招聘中的岗位。打开职位详情，可以查看任职要求和当前投递方式。';
+
+INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
+VALUES ('wechat-official-qr', 'contact', 'wechat-official-qr', '微信公众号二维码');

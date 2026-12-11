@@ -163,13 +163,13 @@ class ContentController {
         Category category = store.category(categoryId).orElseThrow(() -> invalid("所选分类不存在"));
         String status = writeStatus(body.status(), ARTICLE_STATES);
         return new Article(id, slug, required(body.title(), 200, "标题"), text(body.summary(), 500, "摘要"),
-            clean(body.content(), 100_000, "正文"), category.id(), category.name(), tags(body.tags()),
+            cleanArticleBody(body.content(), jdbc), category.id(), category.name(), tags(body.tags()),
             MediaUrls.validate(text(body.coverImage(), 500, "封面路径"), jdbc), text(body.coverAlt(), 200, "封面替代文本"),
             status, publishedAt(body.publishedAt(), status), body.isFeatured(), body.isRecommended(), body.isPinned());
     }
 
-    private String clean(String value, int length, String field) {
-        Document source = Jsoup.parseBodyFragment(text(value, length, field), "https://cms.invalid/");
+    static String cleanArticleBody(String value, JdbcTemplate jdbc) {
+        Document source = Jsoup.parseBodyFragment(text(value, 100_000, "正文"), "https://cms.invalid/");
         Document sanitized = new Cleaner(ARTICLE_MARKUP).clean(source);
         sanitized.outputSettings().prettyPrint(false);
         sanitized.select("a[href^=//]").removeAttr("href");

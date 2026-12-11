@@ -43,7 +43,7 @@ class CompanionController {
         rs.getString("keywords"), rs.getString("answer"), rs.getBoolean("enabled"),
         rs.getInt("sort_order"), rs.getString("file_name"));
 
-    static final Reply NO_ANSWER = new Reply(false, "", "我暂时没有查到相关答案。可以换个说法，或通过联系我们页面向鸣添咨询。", "unknown", List.of());
+    static final Reply NO_ANSWER = new Reply(false, "我暂时没有查到相关答案。可以换个说法，或通过联系我们页面向鸣添咨询。");
     private static final int SOURCE_LIMIT = 5;
     private static final int EXCERPT_SIZE = 1100;
 
@@ -66,6 +66,7 @@ class CompanionController {
         String question = SiteInput.text(input, "question", 160, true);
         String normalized = normalize(question);
         if (normalized.length() < 2) throw SiteInput.invalid("请输入至少两个字符描述问题");
+        if (DeepSeekCompanion.sourceReference(question)) return NO_ANSWER;
         List<Turn> history = readHistory(input.path("history"));
         Settings settings = settings();
         boolean retrieve = model.configured() && settings.enabled();
@@ -85,13 +86,15 @@ class CompanionController {
         if (retrieve) {
             List<Source> sources = search.sources();
             var response = model.answer(question, history, sources, settings, request.getRemoteAddr());
+            // A request completed under a superseded policy must not reach the visitor.
+            if (!settings.equals(settings())) return NO_ANSWER;
             if (response.isPresent()) return response.get();
         }
         Entry best = search.direct;
-        if (best == null) return NO_ANSWER;
+        if (best == null || !settings.instructions().isBlank() || !settings.constraints().isBlank()) return NO_ANSWER;
         String answer = best.answer();
         if (answer.length() > EXCERPT_SIZE) answer = answer.substring(0, EXCERPT_SIZE) + "…";
-        return new Reply(true, best.question(), answer, "local", List.of(best.question()));
+        return DeepSeekCompanion.sourceReference(answer) ? NO_ANSWER : new Reply(true, answer);
     }
 
     @GetMapping("/api/admin/companion-settings")
@@ -159,23 +162,23 @@ class CompanionController {
                 if (end == entry.answer().length()) break;
             }
             if (best == null) return;
-            offer(entry.question(), best.text(), direct + titleScore + best.score());
+            offer(entry, best.text(), direct + titleScore + best.score());
             if (entry.sourceFile() != null && second != null && second.score() >= 6) {
-                offer(entry.question(), second.text(), second.score() + titleScore / 2);
+                offer(entry, second.text(), second.score() + titleScore / 2);
             }
         }
 
-        private void offer(String title, String excerpt, int rank) {
+        private void offer(Entry entry, String excerpt, int rank) {
             if (rank < 5 || top.size() == SOURCE_LIMIT && top.element().score() >= rank) return;
             if (top.size() == SOURCE_LIMIT) top.remove();
-            top.add(new Hit(rank, order++, title, excerpt));
+            top.add(new Hit(rank, order++, entry.question(), entry.sourceFile(), excerpt));
         }
 
         List<Source> sources() {
             var ranked = top.stream().sorted(Comparator.comparingInt(Hit::score).reversed()
                 .thenComparingInt(Hit::order)).toList();
             var sources = new ArrayList<Source>();
-            for (Hit hit : ranked) sources.add(new Source(sources.size() + 1, hit.title(), hit.excerpt()));
+            for (Hit hit : ranked) sources.add(new Source(sources.size() + 1, hit.title(), hit.fileName(), hit.excerpt()));
             return sources;
         }
     }
@@ -268,10 +271,10 @@ class CompanionController {
     }
 
     record Entry(String id, String question, String keywords, String answer, boolean enabled, int sortOrder, String sourceFile) {}
-    record Reply(boolean matched, String question, String answer, String mode, List<String> sources) {}
+    record Reply(boolean matched, String answer) {}
     record Settings(boolean enabled, boolean industryEnabled, String instructions, String constraints, boolean configured) {}
-    record Source(int number, String title, String excerpt) {}
+    record Source(int number, String title, String fileName, String excerpt) {}
     record Turn(String question, String answer) {}
     private record Slice(int score, String text) {}
-    private record Hit(int score, int order, String title, String excerpt) {}
+    private record Hit(int score, int order, String title, String fileName, String excerpt) {}
 }

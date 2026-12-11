@@ -117,3 +117,27 @@ UPDATE articles SET is_featured = 0
  );
 CREATE UNIQUE INDEX IF NOT EXISTS article_single_featured_idx ON articles(is_featured) WHERE is_featured = 1;
 COMMIT;
+
+CREATE TABLE IF NOT EXISTS wechat_news_imports (
+    account_id TEXT NOT NULL,
+    source_article_id TEXT NOT NULL,
+    item_position INTEGER NOT NULL CHECK (item_position > 0),
+    cms_article_id TEXT REFERENCES articles(id) ON DELETE SET NULL,
+    source_time INTEGER NOT NULL,
+    PRIMARY KEY (account_id, source_article_id, item_position)
+);
+
+CREATE INDEX IF NOT EXISTS wechat_news_import_expiry_idx
+    ON wechat_news_imports(account_id, source_time);
+
+CREATE TABLE IF NOT EXISTS wechat_news_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    automatic INTEGER NOT NULL DEFAULT 0 CHECK (automatic IN (0, 1)),
+    interval_minutes INTEGER NOT NULL DEFAULT 10 CHECK (interval_minutes BETWEEN 1 AND 1440),
+    lookback_days INTEGER NOT NULL DEFAULT 30 CHECK (lookback_days BETWEEN 1 AND 3650),
+    purge_expired INTEGER NOT NULL DEFAULT 0 CHECK (purge_expired IN (0, 1)),
+    auto_publish INTEGER NOT NULL DEFAULT 0 CHECK (auto_publish IN (0, 1)),
+    category_id TEXT NOT NULL DEFAULT 'company'
+);
+
+INSERT OR IGNORE INTO wechat_news_settings(id) VALUES (1);

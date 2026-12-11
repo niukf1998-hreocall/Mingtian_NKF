@@ -17,7 +17,27 @@
   launch.setAttribute('aria-controls', 'companion-dialog');
   launch.setAttribute('aria-expanded', 'false');
   launch.append(mascot('companion-launch-image'));
-  document.body.append(launch);
+  const controls = document.createElement('div');
+  controls.className = 'companion-controls';
+  controls.append(launch);
+  document.body.append(controls);
+
+  api.site.then((rows) => {
+    const setting = rows.find((row) => row.kind === 'contact' && row.key === 'wechat-official-qr');
+    const url = setting?.enabled ? api.imageUrl(setting.imageUrl) : '';
+    if (!url) return;
+    const qr = document.createElement('figure');
+    qr.className = 'companion-wechat';
+    const image = document.createElement('img');
+    image.width = image.height = 96;
+    image.alt = '鸣添科技微信公众号二维码';
+    image.addEventListener('error', () => qr.remove(), { once: true });
+    image.src = url;
+    const caption = document.createElement('figcaption');
+    caption.textContent = '微信公众号';
+    qr.append(image, caption);
+    controls.prepend(qr);
+  });
 
   const dialog = document.createElement('dialog');
   dialog.id = 'companion-dialog';
@@ -103,15 +123,6 @@
       message.textContent = answer.answer;
       history.push({ question: question.slice(0, 160), answer: answer.answer.slice(0, 500) });
       if (history.length > 2) history.shift();
-      const caption = answer.mode === 'industry' ? 'AI 生成 · 行业参考'
-        : answer.mode === 'local' ? '知识库快速回答'
-        : answer.mode === 'knowledge' ? '参考资料 · ' + answer.sources.join('、') : '';
-      if (caption) {
-        const meta = document.createElement('small');
-        meta.className = 'companion-answer-meta';
-        meta.textContent = caption;
-        message.append(meta);
-      }
       if (!answer.matched) {
         const link = document.createElement('a');
         link.href = "/contact.html#cooperate";

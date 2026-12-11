@@ -37,7 +37,7 @@ const SITE_PAGES = {
   news: '公司动态',
   join: '加入我们',
   contact: '联系我们',
-  shared: '全站导航与下载',
+  shared: '全站导航与入口',
   archive: '模板隐藏区'
 };
 const ABOUT_VIDEO_DEFAULT = '/assets/about/intro-video.mp4';
@@ -54,7 +54,7 @@ const TEXT_ONLY = new Set(['home-services-copy', 'about-platform-copy', 'about-i
 
 
 function sitePage(row) {
-  if (row.kind === 'nav' || row.key.startsWith('app-')) return 'shared';
+  if (row.kind === 'nav' || row.key.startsWith('app-') || row.key === 'wechat-official-qr') return 'shared';
   if (row.kind === 'image' && ARCHIVED_IMAGE.test(row.key)) return 'archive';
   if (row.kind === 'banner' || row.kind === 'section') return 'home';
   if (row.kind === 'contact') {
@@ -645,7 +645,7 @@ async function renderList(key) {
           href: '#' + view, class: 'button', 'aria-current': key === view ? 'page' : null
         }, label)))
     : null;
-  byId('workspace-body').replaceChildren(node('section', { class: 'list-panel' }, newsTabs, filter, results));
+  byId('workspace-body').replaceChildren(node('section', { class: 'list-panel' }, newsTabs, key === 'articles' ? wechatSyncPanel() : null, filter, results));
   let revision = 0;
   async function loadRows() {
     const version = ++revision;
@@ -686,6 +686,121 @@ async function renderList(key) {
       .catch(() => {});
   }
   await loadRows();
+}
+
+function wechatSyncPanel() {
+  const status = node('p', { class: 'wechat-sync-status', role: 'status' }, '正在读取同步状态…');
+  const immediate = button('立即同步公众号', async () => {
+    immediate.disabled = true;
+    try {
+      await request('/wechat-news', { method: 'POST' });
+      await refresh(true);
+    } catch (error) {
+      status.textContent = error.message;
+      immediate.disabled = !snapshot?.configured;
+    }
+  });
+  immediate.disabled = true;
+  const number = (id, max) => node('input', { id, type: 'number', required: true, min: 1, max });
+  const label = (control, name) => node('label', { class: 'wechat-sync-field' }, name, control);
+  const check = (id, name) => {
+    const input = node('input', { id, type: 'checkbox' });
+    return [input, node('label', { class: 'wechat-sync-check' }, input, name)];
+  };
+  const interval = number('wechat-interval', 1440);
+  const days = number('wechat-days', 3650);
+  const category = node('select', { id: 'wechat-category', required: true });
+  const [automatic, automaticLabel] = check('wechat-automatic', '定时检查新文章');
+  const [purge, purgeLabel] = check('wechat-purge', '删除时间窗口外的公众号同步文章');
+  const [publish, publishLabel] = check('wechat-publish', '自动发布无需校对的文章');
+  const submit = node('button', { class: 'button primary', type: 'submit', disabled: true }, '保存同步设置');
+  const feedback = node('p', { class: 'wechat-sync-status', role: 'status' });
+  let snapshot;
+  const form = node('form', { class: 'wechat-sync-form' },
+    label(days, '同步最近（天）'), label(interval, '检查间隔（分钟）'), label(category, '导入到分类'),
+    node('div', { class: 'wechat-sync-flags' }, automaticLabel, purgeLabel, publishLabel),
+    node('small', {}, '按当前时间向前计算。手动同步存为草稿；排版或素材需核对的文章也会保留为草稿。'),
+    node('div', { class: 'wechat-sync-actions' }, submit, feedback));
+  const panel = node('section', { class: 'wechat-sync-panel', 'aria-label': '微信公众号同步' },
+    node('div', { class: 'wechat-sync-actions' }, immediate, status),
+    node('details', {}, node('summary', {}, '同步与保留设置'), form));
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const lookbackDays = Number(days.value);
+    if (purge.checked && (!snapshot.settings.purgeExpired || lookbackDays < snapshot.settings.lookbackDays)
+        && !window.confirm('确认定时删除超出同步天数的公众号同步文章？仅处理公众号导入的文章。')) return;
+    submit.disabled = true;
+    try {
+      snapshot = await request('/wechat-news', { method: 'PUT', body: {
+        automatic: automatic.checked, purgeExpired: purge.checked, autoPublish: publish.checked,
+        intervalMinutes: Number(interval.value), lookbackDays, category: category.value
+      } });
+      feedback.textContent = '同步设置已保存。';
+      describe(snapshot);
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  function describe(state) {
+    immediate.disabled = state.running || !state.configured;
+    if (!state.configured) {
+      status.textContent = '待配置公众号 AppID 与 AppSecret';
+      return;
+    }
+    if (state.running) {
+      status.textContent = '正在同步公众号…';
+      return;
+    }
+    const parts = [state.settings.automatic ? '每 ' + state.settings.intervalMinutes + ' 分钟检查' : '定时拉取未开启',
+      state.callbackConfigured ? '已配置发布通知' : '发布通知未配置'];
+    if (state.latest) {
+      const result = state.latest;
+      parts.push(formatTimestamp(result.finishedAt) + ' 导入 ' + result.imported + ' 篇（草稿 ' + result.drafts
+        + ' 篇），清理 ' + result.removed + ' 篇');
+      if (result.message) parts.push(result.message);
+    }
+    status.textContent = parts.join(' · ');
+  }
+
+  async function refresh(started = false) {
+    if (!panel.isConnected) return;
+    try {
+      const state = await request('/wechat-news');
+      if (!panel.isConnected) return;
+      describe(state);
+      if (state.running) {
+        setTimeout(() => refresh(true), 1500);
+        return;
+      }
+      if (started && route === 'articles') renderList('articles');
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  queueMicrotask(async () => {
+    try {
+      const [state, categories] = await Promise.all([request('/wechat-news'), loadCategories()]);
+      if (!panel.isConnected) return;
+      snapshot = state;
+      interval.value = state.settings.intervalMinutes;
+      days.value = state.settings.lookbackDays;
+      category.replaceChildren(...selectOptions(categories, state.settings.category));
+      automatic.checked = state.settings.automatic;
+      purge.checked = state.settings.purgeExpired;
+      publish.checked = state.settings.autoPublish;
+      submit.disabled = !Object.keys(categories).length;
+      describe(state);
+      if (state.running) setTimeout(() => refresh(true), 1500);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  return panel;
 }
 
 function renderRoute(focus = false) {
@@ -949,6 +1064,7 @@ function siteEditorFields(row, newKind) {
     'recruitment-email': ['text', 'enabled'],
     'recruitment-phone': ['text', 'enabled'],
     'recruitment-qr': ['imageUrl', 'enabled'],
+    'wechat-official-qr': ['imageUrl', 'enabled'],
     'recruitment-notice': ['text', 'enabled'],
     'inquiry-privacy': ['text', 'href', 'enabled'],
     'app-ios': ['imageUrl', 'href', 'enabled'],
@@ -965,6 +1081,9 @@ function siteEditorFields(row, newKind) {
     }
     if (key === 'recruitment-phone' && input.name === 'text') {
       return { ...input, label: RECRUITMENT_CONTACTS[key], type: 'tel', max: 15, hint: '填写可公开的中国大陆手机号，可附 +86 区号。' };
+    }
+    if (key === 'wechat-official-qr' && input.name === 'imageUrl') {
+      return { ...input, label: '微信公众号二维码', emptyLabel: '清空二维码', hint: '官网固定展示在智能伙伴上方。请上传保留白边的公众号官方二维码。' };
     }
     if (key === 'recruitment-qr' && input.name === 'imageUrl') {
       return { ...input, label: RECRUITMENT_CONTACTS[key], emptyLabel: '清空二维码', hint: '建议选择保留完整白边的清晰原图。' };
@@ -1552,7 +1671,7 @@ async function openCompanionSettings() {
     ];
     editor.replaceChildren(node('p', { class: 'editor-context full', role: 'status' },
       settings.configured ? '服务器已配置 DeepSeek 凭据。可以通过官网智能伙伴试问。'
-        : '服务器尚未配置 DeepSeek 凭据。需要管理员配置 API Key，期间使用本地知识库回答。'),
+        : '服务器尚未配置 DeepSeek 凭据。请配置 API Key 后验证回答规则。'),
       ...specs.map((spec) => {
         const { wrap, read } = editorInput(spec, settings);
         current.read[spec.name] = read;
