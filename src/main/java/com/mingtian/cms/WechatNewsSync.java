@@ -32,8 +32,8 @@ class WechatNewsSync {
     private static final Set<String> BLOCKS = Set.of("p", "section", "div", "ul", "ol", "table", "h2", "h3", "blockquote", "figure");
     private static final Pattern BOLD = Pattern.compile("(?:^|;)\\s*font-weight\\s*:\\s*(?:bold|[6-9]00)(?![a-z0-9])", Pattern.CASE_INSENSITIVE);
     private static final Pattern LARGE = Pattern.compile("(?:^|;)\\s*font-size\\s*:\\s*(?:2[0-9]|[3-9][0-9])px", Pattern.CASE_INSENSITIVE);
-    private static final String SOURCE_EXISTS = """
-        SELECT count(*) FROM wechat_news_imports WHERE account_id=? AND source_article_id=? AND item_position=?
+    private static final String IMPORTED_ARTICLE = """
+        SELECT cms_article_id FROM wechat_news_imports WHERE account_id=? AND source_article_id=? AND item_position=?
         """;
     private final WechatNewsApi api;
     private final ContentStore store;
@@ -62,9 +62,13 @@ class WechatNewsSync {
     }
 
     Settings settings() {
-        return db.queryForObject("SELECT * FROM wechat_news_settings WHERE id=1", (row, index) -> new Settings(
+        return db.queryForObject("""
+            SELECT settings.*, recovery.restore_deleted
+            FROM wechat_news_settings settings JOIN wechat_news_recovery recovery ON recovery.id = settings.id
+            WHERE settings.id = 1
+            """, (row, index) -> new Settings(
             row.getBoolean("automatic"), row.getInt("interval_minutes"), row.getInt("lookback_days"),
-            row.getBoolean("purge_expired"), row.getBoolean("auto_publish"), row.getString("category_id")));
+            row.getBoolean("purge_expired"), row.getBoolean("auto_publish"), row.getString("category_id"), row.getBoolean("restore_deleted")));
     }
 
     private static int boundedInt(JsonNode input, String key, int max, String label) {
@@ -78,12 +82,18 @@ class WechatNewsSync {
     void save(JsonNode input) {
         String category = SiteInput.text(input, "category", 64, true);
         if (store.category(category).isEmpty()) throw SiteInput.invalid("请选择有效的新闻分类");
-        db.update("""
-            UPDATE wechat_news_settings SET automatic=?, interval_minutes=?, lookback_days=?, purge_expired=?,
-                auto_publish=?, category_id=? WHERE id=1
-            """, SiteInput.flag(input, "automatic", false), boundedInt(input, "intervalMinutes", 1440, "检查间隔"),
-            boundedInt(input, "lookbackDays", 3650, "同步天数"), SiteInput.flag(input, "purgeExpired", false),
-            SiteInput.flag(input, "autoPublish", false), category);
+        transactions.executeWithoutResult(tx -> {
+            db.update("""
+                UPDATE wechat_news_settings SET automatic=?, interval_minutes=?, lookback_days=?, purge_expired=?,
+                    auto_publish=?, category_id=? WHERE id=1
+                """, SiteInput.flag(input, "automatic", false), boundedInt(input, "intervalMinutes", 1440, "检查间隔"),
+                boundedInt(input, "lookbackDays", 3650, "同步天数"), SiteInput.flag(input, "purgeExpired", false),
+                SiteInput.flag(input, "autoPublish", false), category);
+            if (input.hasNonNull("restoreDeleted")) {
+                db.update("UPDATE wechat_news_recovery SET restore_deleted=? WHERE id=1",
+                    SiteInput.flag(input, "restoreDeleted", false));
+            }
+        });
         nextAutomatic = Instant.EPOCH;
     }
 
@@ -137,6 +147,7 @@ class WechatNewsSync {
     private void sync(Settings config, boolean pull, boolean purge, boolean publish) {
         int imported = 0;
         int drafts = 0;
+        int restored = 0;
         int skipped = 0;
         int removed = 0;
         String message = "";
@@ -165,7 +176,7 @@ class WechatNewsSync {
                         }
                         for (int index = 0; index < items.size(); index++) {
                             int position = index + 1;
-                            if (exists(source, position)) {
+                            if (!importState(source, position).canImport(config.restoreDeleted())) {
                                 skipped++;
                                 continue;
                             }
@@ -175,11 +186,12 @@ class WechatNewsSync {
                                 continue;
                             }
                             Outcome result = transactions.execute(tx -> save(source, position, sourceTime, date, target,
-                                prepared, publish));
+                                prepared, publish, config.restoreDeleted()));
                             if (result == Outcome.SKIPPED) skipped++;
                             else {
                                 imported++;
-                                if (result == Outcome.DRAFT) drafts++;
+                                if (result != Outcome.PUBLISHED) drafts++;
+                                if (result == Outcome.RESTORED) restored++;
                             }
                         }
                     }
@@ -197,7 +209,7 @@ class WechatNewsSync {
         } catch (RuntimeException ex) {
             message = "处理公众号数据失败，请检查配置后重试";
         } finally {
-            latest = new Result(Instant.now().toString(), imported, drafts, skipped, removed, message);
+            latest = new Result(Instant.now().toString(), imported, drafts, restored, skipped, removed, message);
             running.set(false);
         }
     }
@@ -209,14 +221,16 @@ class WechatNewsSync {
             long cutoff = Instant.now().minus(current.lookbackDays(), ChronoUnit.DAYS).getEpochSecond();
             String filter = " FROM wechat_news_imports WHERE account_id=? AND source_time < ? AND cms_article_id IS NOT NULL";
             List<String> ids = db.queryForList("SELECT cms_article_id" + filter, String.class, api.accountId(), cutoff);
-            db.update("DELETE" + filter, api.accountId(), cutoff);
+            // The foreign key clears the article ID while preserving the source identity.
             for (String id : ids) store.deleteArticle(id);
             return ids.size();
         });
     }
 
-    private boolean exists(String source, int position) {
-        return db.queryForObject(SOURCE_EXISTS, Integer.class, api.accountId(), source, position) > 0;
+    private ImportState importState(String source, int position) {
+        return db.query(IMPORTED_ARTICLE, (row, index) -> row.getString("cms_article_id") == null
+            ? ImportState.DELETED : ImportState.PRESENT, api.accountId(), source, position).stream()
+            .findFirst().orElse(ImportState.NEW);
     }
 
     private Prepared prepare(JsonNode item) {
@@ -274,8 +288,9 @@ class WechatNewsSync {
     }
 
     private Outcome save(String source, int position, long sourceTime, LocalDate date, ContentStore.Category target,
-                         Prepared prepared, boolean allowPublish) {
-        if (exists(source, position)) return Outcome.SKIPPED;
+                         Prepared prepared, boolean allowPublish, boolean restoreDeleted) {
+        ImportState state = importState(source, position);
+        if (!state.canImport(restoreDeleted)) return Outcome.SKIPPED;
         var local = new LinkedHashMap<String, String>();
         for (var image : prepared.images().entrySet()) {
             try {
@@ -305,12 +320,19 @@ class WechatNewsSync {
             output.appendElement("p").appendElement("a").attr("href", prepared.original()).text("查看微信原文");
         }
         String id = UUID.randomUUID().toString();
-        String status = allowPublish && !review ? "published" : "draft";
+        String status = state == ImportState.NEW && allowPublish && !review ? "published" : "draft";
         store.saveArticle(new ContentStore.Article(id, "wechat-" + id, prepared.title(), prepared.summary(),
             ContentController.cleanArticleBody(output.html(), db), target.id(), target.name(), review ? List.of("微信公众号", "同步待核对") : List.of("微信公众号"),
             local.getOrDefault(prepared.cover(), ""), prepared.title(), status, date.toString(), false, false, false), true);
-        db.update("INSERT INTO wechat_news_imports(account_id, source_article_id, item_position, cms_article_id, source_time) VALUES (?,?,?,?,?)",
-            api.accountId(), source, position, id, sourceTime);
+        int linked = db.update("""
+            INSERT INTO wechat_news_imports(account_id, source_article_id, item_position, cms_article_id, source_time)
+            VALUES (?,?,?,?,?)
+            ON CONFLICT(account_id, source_article_id, item_position) DO UPDATE SET
+                cms_article_id=excluded.cms_article_id, source_time=excluded.source_time
+            WHERE wechat_news_imports.cms_article_id IS NULL AND ?
+            """, api.accountId(), source, position, id, sourceTime, restoreDeleted);
+        if (linked != 1) throw new IllegalStateException("同步记录已关联其他文章");
+        if (state == ImportState.DELETED) return Outcome.RESTORED;
         return "published".equals(status) ? Outcome.PUBLISHED : Outcome.DRAFT;
     }
 
@@ -319,11 +341,19 @@ class WechatNewsSync {
         return value.substring(0, Character.isHighSurrogate(value.charAt(max - 1)) ? max - 1 : max);
     }
 
-    private enum Outcome { SKIPPED, DRAFT, PUBLISHED }
+    private enum ImportState {
+        NEW, PRESENT, DELETED;
+
+        boolean canImport(boolean restoreDeleted) {
+            return this == NEW || (restoreDeleted && this == DELETED);
+        }
+    }
+
+    private enum Outcome { SKIPPED, DRAFT, RESTORED, PUBLISHED }
     private record Prepared(String title, String summary, String original, String cover, Element body,
                             Map<String, WechatNewsApi.Download> images, boolean review) {}
-    record Result(String finishedAt, int imported, int drafts, int skipped, int removed, String message) {}
+    record Result(String finishedAt, int imported, int drafts, int restored, int skipped, int removed, String message) {}
     record Settings(boolean automatic, int intervalMinutes, int lookbackDays, boolean purgeExpired,
-                    boolean autoPublish, String category) {}
+                    boolean autoPublish, String category, boolean restoreDeleted) {}
     record Status(boolean configured, boolean callbackConfigured, boolean running, Settings settings, Result latest) {}
 }

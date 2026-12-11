@@ -141,3 +141,11 @@ CREATE TABLE IF NOT EXISTS wechat_news_settings (
 );
 
 INSERT OR IGNORE INTO wechat_news_settings(id) VALUES (1);
+
+-- Store the recovery preference separately so deployed sync settings and history keep their existing schema.
+CREATE TABLE IF NOT EXISTS wechat_news_recovery (
+    id INTEGER PRIMARY KEY REFERENCES wechat_news_settings(id) ON DELETE CASCADE,
+    restore_deleted INTEGER NOT NULL DEFAULT 0 CHECK (restore_deleted IN (0, 1))
+);
+
+INSERT OR IGNORE INTO wechat_news_recovery(id) VALUES (1);
