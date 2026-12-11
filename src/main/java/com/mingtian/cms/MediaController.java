@@ -78,7 +78,18 @@ class MediaController {
         ImageType type = dot < 1 ? null : TYPES.get(name.substring(dot + 1).toLowerCase(Locale.ROOT));
         if (type == null || !type.contentType().equalsIgnoreCase(file.getContentType())) throw invalidImage();
 
-        byte[] bytes = file.getBytes();
+        return saveImage(file.getBytes(), type, name);
+    }
+
+    MediaItem saveImportedImage(byte[] bytes, String contentType) {
+        if (bytes.length < 1 || bytes.length > MAX_FILE) throw invalidImage();
+        ImageType type = TYPES.values().stream()
+            .filter(candidate -> candidate.contentType().equalsIgnoreCase(contentType))
+            .findFirst().orElseThrow(MediaController::invalidImage);
+        return saveImage(bytes, type, "微信公众号图片." + type.extension());
+    }
+
+    private MediaItem saveImage(byte[] bytes, ImageType type, String name) {
         verifyImage(bytes, type);
         String id = UUID.randomUUID().toString();
         String url = "/uploads/" + id + "." + type.extension();

@@ -1137,3 +1137,32 @@ dialog::backdrop {
   padding: 0;
   accent-color: #006cc7;
 }
+
+.wechat-sync-panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.wechat-sync-panel summary {
+  color: var(--action, #165dac);
+  cursor: pointer;
+  font-weight: 650;
+}
+.wechat-sync-actions,
+.wechat-sync-flags {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.wechat-sync-status { margin: 0; color: var(--muted); }
+.wechat-sync-form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  padding: 14px 0 4px;
+}
+.wechat-sync-field { display: grid; gap: 5px; }
+.wechat-sync-form > :not(.wechat-sync-field) { grid-column: 1 / -1; }
+.wechat-sync-check { display: inline-flex; align-items: center; gap: 6px; }
