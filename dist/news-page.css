@@ -360,3 +360,8 @@
     transform: none;
   }
 }
+
+.news-page .nw-cover .nw-wechat-cover {
+  object-fit: contain;
+  background: #f0f5fb;
+}

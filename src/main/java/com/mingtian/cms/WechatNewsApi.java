@@ -61,6 +61,12 @@ class WechatNewsApi {
         return fetch(uri, null, 5 * 1024 * 1024);
     }
 
+    Download downloadCoverMaterial(String mediaId) throws IOException {
+        if (!mediaId.matches("[A-Za-z0-9_-]{1,256}")) throw new IOException("封面素材标识无效");
+        URI url = api.resolve("/cgi-bin/material/get_material?access_token=" + encodedToken());
+        return fetch(url, json.writeValueAsBytes(Map.of("media_id", mediaId)), 5 * 1024 * 1024);
+    }
+
     static String articleUrl(String url) {
         if (url.length() > 1500) return "";
         URI uri = allowedUrl(url, Set.of("mp.weixin.qq.com"));
@@ -81,6 +87,10 @@ class WechatNewsApi {
     }
 
     private JsonNode authenticated(String path, Object body) throws IOException {
+        return post(path + "?access_token=" + encodedToken(), body);
+    }
+
+    private String encodedToken() throws IOException {
         if (!tokenExpires.isAfter(Instant.now())) {
             JsonNode response = checked(post("/cgi-bin/stable_token", Map.of(
                 "grant_type", "client_credential", "appid", appId, "secret", secret)));
@@ -88,7 +98,7 @@ class WechatNewsApi {
             if (token.isBlank()) throw new IOException("微信未返回访问凭据");
             tokenExpires = Instant.now().plusSeconds(Math.max(0, response.path("expires_in").asInt(0) - 120));
         }
-        return post(path + "?access_token=" + URLEncoder.encode(token, StandardCharsets.UTF_8), body);
+        return URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
     private JsonNode post(String path, Object body) throws IOException {

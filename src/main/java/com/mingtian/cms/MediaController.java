@@ -78,19 +78,22 @@ class MediaController {
         ImageType type = dot < 1 ? null : TYPES.get(name.substring(dot + 1).toLowerCase(Locale.ROOT));
         if (type == null || !type.contentType().equalsIgnoreCase(file.getContentType())) throw invalidImage();
 
-        return saveImage(file.getBytes(), type, name);
+        byte[] bytes = file.getBytes();
+        verifyImage(bytes, type);
+        return saveImage(bytes, type, name);
     }
 
-    MediaItem saveImportedImage(byte[] bytes, String contentType) {
+    ImportedImage saveImportedImage(byte[] bytes, String contentType) {
         if (bytes.length < 1 || bytes.length > MAX_FILE) throw invalidImage();
         ImageType type = TYPES.values().stream()
             .filter(candidate -> candidate.contentType().equalsIgnoreCase(contentType))
             .findFirst().orElseThrow(MediaController::invalidImage);
-        return saveImage(bytes, type, "微信公众号图片." + type.extension());
+        ImageSize size = verifyImage(bytes, type);
+        return new ImportedImage(saveImage(bytes, type, "微信公众号图片." + type.extension()).url(),
+            size.width(), size.height());
     }
 
     private MediaItem saveImage(byte[] bytes, ImageType type, String name) {
-        verifyImage(bytes, type);
         String id = UUID.randomUUID().toString();
         String url = "/uploads/" + id + "." + type.extension();
         String createdAt = Instant.now().toString();
@@ -129,7 +132,7 @@ class MediaController {
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    private static void verifyImage(byte[] bytes, ImageType type) {
+    private static ImageSize verifyImage(byte[] bytes, ImageType type) {
         try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
             if (!readers.hasNext()) throw invalidImage();
@@ -141,6 +144,7 @@ class MediaController {
                 int height = reader.getHeight(0);
                 if (width < 1 || height < 1 || (long) width * height > MAX_PIXELS) throw invalidImage();
                 reader.read(0).flush();
+                return new ImageSize(width, height);
             } finally {
                 reader.dispose();
             }
@@ -155,5 +159,7 @@ class MediaController {
     }
 
     record MediaItem(String id, String url, String originalName, String contentType, long size, String createdAt) {}
+    record ImportedImage(String url, int width, int height) {}
+    private record ImageSize(int width, int height) {}
     private record ImageType(String extension, String contentType, String format) {}
 }
