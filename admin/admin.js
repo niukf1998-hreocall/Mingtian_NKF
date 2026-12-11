@@ -238,18 +238,17 @@ const config = {
   },
   knowledge: {
     title: '智能伙伴知识库',
-    singular: '问答',
+    singular: '资料',
     icon: '◇',
-    description: '维护可公开的问答和资料，并设置 DeepSeek 的回答方式。',
+    description: '上传可公开的资料，确认提取的正文后启用。智能伙伴会按问题检索相关内容。',
     statuses: ['enabled', 'disabled'],
-    columns: ['标准问题', '关键词', '状态', '排序', '操作'],
+    columns: ['资料标题', '来源文件', '状态', '排序', '操作'],
     fields: [
-      field('question', '标准问题或资料标题', 'text', { required: true, max: 160, wide: true }),
-      field('keywords', '匹配关键词', 'text', { max: 400, wide: true, hint: '使用逗号分隔，每个关键词至少两个字符，例如 咨询,合作,商务。' }),
-      field('answer', '答案或资料正文', 'textarea', { required: true, max: 12000, wide: true, rows: 9,
-        hint: '最多 12,000 字符。请只录入可对外公开的内容。' }),
-      field('sortOrder', '排序', 'number', { default: 0, hint: '数字越小，越优先显示在常见问题和同分答案中。' }),
-      field('enabled', '启用', 'checkbox', { default: true })
+      field('question', '资料标题', 'text', { required: true, max: 160, wide: true }),
+      field('answer', '提取的资料正文', 'textarea', { required: true, max: 60000, wide: true, rows: 11,
+        hint: '保存前可校对文字。请只保留可以对外公开的内容。' }),
+      field('sortOrder', '排序', 'number', { default: 0, hint: '相关度相同时，数值较小的资料优先。' }),
+      field('enabled', '启用供智能伙伴检索', 'checkbox', { default: true })
     ]
   },
   inquiries: {
@@ -724,6 +723,7 @@ function renderRoute(focus = false) {
   if (route !== 'overview' && route !== 'inquiries') {
     const key = route;
     if (key === 'media') actions.append(button('上传图片', () => openUpload(), 'primary'));
+    else if (key === 'knowledge') actions.append(button('上传资料', () => openEditor(key), 'primary'));
     else if (key === 'site')
       actions.append(
         button('新增导航', () => openEditor(key, null, 'nav')),
@@ -845,7 +845,7 @@ function rowCells(key, row) {
         sitePage(row) === 'archive' ? '模板隐藏' : badge(row.enabled ? 'enabled' : 'disabled')
       ];
     case 'knowledge':
-      return [cellTitle(row.question), display(row.keywords), badge(row.enabled ? 'enabled' : 'disabled'), String(row.sortOrder)];
+      return [cellTitle(row.question), row.sourceFile || '已有知识', badge(row.enabled ? 'enabled' : 'disabled'), String(row.sortOrder)];
     case 'farms':
       return [
         cellTitle(row.name, row.location),
@@ -1528,9 +1528,9 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       ? newSiteKind === 'nav'
         ? '新增导航'
         : '新增首页 Banner'
-      : '新建' + module.singular;
+      : key === 'knowledge' ? '上传知识资料' : '新建' + module.singular;
   byId('editor-title').textContent = editingVideo ? '企业简介 · 介绍视频' : key === 'site' && row ? (row.title || row.key) : title;
-  byId('editor-submit').textContent = key === 'site' ? '保存配置' : key === 'articles' ? '保存文章' : '保存';
+  byId('editor-submit').textContent = key === 'site' ? '保存配置' : key === 'articles' ? '保存文章' : key === 'knowledge' ? '保存资料' : '保存';
   byId('editor-submit').disabled = true;
   feedback('editor-error');
   editor.replaceChildren(statePanel('正在准备表单…'));
@@ -1576,13 +1576,13 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       current.read.imageFraming = mountImageFraming(namedInputs.imageUrl, row);
     }
     editor.oninput = ['site', 'knowledge'].includes(key) ? () => { current.dirty = true; } : null;
-    if (key === 'knowledge') mountKnowledgeImport(namedInputs.answer);
+    const materialUpload = key === 'knowledge' ? mountKnowledgeImport(current, inputs, namedInputs) : null;
     if (key === 'jobs') mountJobEditor(editor, current, namedInputs);
     else if (key === 'articles') mountArticleEditor(editor, current, namedInputs);
-    else editor.replaceChildren(guidance || '',
+    else editor.replaceChildren(guidance || '', materialUpload || '',
       ...(editingVideo ? [mountAboutVideo(current, videoSettings, namedInputs.imageUrl.querySelector('#edit-imageUrl'))] : []),
       ...(key === 'inquiries' ? [inquiryDetails(row)] : []), ...inputs);
-    byId('editor-submit').disabled = false;
+    byId('editor-submit').disabled = key === 'knowledge' && !row;
     editor.querySelector('input:not([readonly]), select:not([disabled]), textarea')?.focus();
   } catch (error) {
     if (editorState === current) {
@@ -1592,39 +1592,55 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
   }
 }
 
-function mountKnowledgeImport(wrap) {
-  const body = wrap.querySelector('textarea');
-  const file = node('input', { type: 'file', accept: '.txt,.md,text/plain,text/markdown', hidden: true });
-  wrap.append(file, node('div', { class: 'media-tools' }, button('导入 TXT / Markdown', () => file.click())));
+function mountKnowledgeImport(current, fields, namedInputs) {
+  const title = namedInputs.question.querySelector('input');
+  const body = namedInputs.answer.querySelector('textarea');
+  const file = node('input', { type: 'file', id: 'knowledge-material-file', accept: '.pdf,.docx,.txt,.md' });
+  const status = node('small', { role: 'status' }, current.row?.sourceFile || '');
+  let sourceFile = current.row?.sourceFile || '';
+  current.read.sourceFile = () => sourceFile;
+  if (!current.row) for (const field of fields) field.hidden = true;
   file.addEventListener('change', async () => {
     const selected = file.files[0];
-    if (!selected) return;
+    if (!selected || current.importing) return;
     file.value = '';
+    const submit = byId('editor-submit');
     feedback('editor-error');
+    current.importing = true;
+    file.disabled = submit.disabled = true;
+    status.textContent = '正在提取文字…';
     try {
-      if (!/\.(txt|md)$/i.test(selected.name) || selected.size > 48_000) {
-        throw new Error('请选择 48 KB 以内的 TXT 或 Markdown 文件。');
+      if (!/\.(pdf|docx|txt|md)$/i.test(selected.name) || selected.size > 5 * 1024 * 1024) {
+        throw new Error('请选择 5 MB 以内的 PDF、DOCX、TXT 或 Markdown 文件。');
       }
-      let text;
-      try {
-        text = new TextDecoder('utf-8', { fatal: true }).decode(await selected.arrayBuffer()).trim();
-      } catch {
-        throw new Error('请将资料保存为 UTF-8 编码后重试。');
-      }
-      if (!text || text.length > body.maxLength || text.includes('\0')) {
-        throw new Error('资料须为纯文本且不超过 12,000 字符。');
-      }
-      if (!body.isConnected || !byId('editor').open) return;
-      if (body.value.trim() && !window.confirm('用文件内容替换当前正文？')) return;
-      body.value = text;
-      body.dispatchEvent(new Event('input', { bubbles: true }));
-      const title = byId('edit-question');
-      if (!title.value) title.value = selected.name.replace(/\.[^.]+$/, '').slice(0, title.maxLength);
-      body.focus();
+      const form = new FormData();
+      form.append('file', selected);
+      const material = await request('/knowledge/import', { method: 'POST', body: form });
+      if (editorState !== current || !byId('editor').open) return;
+      if (!title.value || !current.row) title.value = material.title;
+      body.value = material.text;
+      sourceFile = material.fileName;
+      status.textContent = sourceFile + ' · 已提取 ' + material.text.length.toLocaleString('zh-CN') + ' 字符，请校对后保存。';
+      for (const field of fields) field.hidden = false;
+      current.dirty = true;
+      title.focus();
     } catch (error) {
-      if (body.isConnected) feedback('editor-error', error.message);
+      if (editorState === current) {
+        feedback('editor-error', error.message);
+        status.textContent = sourceFile;
+      }
+    } finally {
+      current.importing = false;
+      if (editorState === current && byId('editor').open) {
+        file.disabled = false;
+        submit.disabled = !current.row && !sourceFile;
+      }
     }
   });
+  return node('div', { class: 'field full' },
+    node('label', { for: file.id }, current.row ? '选择新文件替换正文' : '选择要上传的资料'),
+    file, status,
+    node('small', {}, '支持有文字层的 PDF、Word（DOCX）、TXT 和 Markdown，单份最多 5 MB。系统提取文字，保存后才会更新知识库。'));
 }
 
 async function openCompanionSettings() {
@@ -1972,7 +1988,7 @@ function openUpload() {
 byId('editor-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const current = editorState;
-  if (!current || current.saving) return;
+  if (!current || current.saving || current.importing) return;
   const { key, row, read } = current;
   const submit = byId('editor-submit');
   const initialLabel = submit.textContent;

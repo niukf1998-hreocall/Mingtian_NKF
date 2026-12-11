@@ -32,13 +32,16 @@ class CompanionController {
     private static final Pattern SEPARATORS = Pattern.compile("[,，、;；\\n]");
     private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}+]+");
     private static final String SORT = " ORDER BY sort_order, id";
+    private static final String MATERIALS = """
+        FROM companion_knowledge LEFT JOIN companion_knowledge_material material ON material.entry_id = companion_knowledge.id
+        """;
     private static final String FILTER = """
-        FROM companion_knowledge WHERE (? = '' OR enabled = ?)
-        AND (question LIKE ? ESCAPE '!' OR keywords LIKE ? ESCAPE '!' OR answer LIKE ? ESCAPE '!')
+        WHERE (? = '' OR enabled = ?)
+        AND (question LIKE ? ESCAPE '!' OR keywords LIKE ? ESCAPE '!' OR answer LIKE ? ESCAPE '!' OR file_name LIKE ? ESCAPE '!')
         """;
     private static final RowMapper<Entry> ROW = (rs, i) -> new Entry(rs.getString("id"), rs.getString("question"),
         rs.getString("keywords"), rs.getString("answer"), rs.getBoolean("enabled"),
-        rs.getInt("sort_order"));
+        rs.getInt("sort_order"), rs.getString("file_name"));
 
     static final Reply NO_ANSWER = new Reply(false, "", "我暂时没有查到相关答案。可以换个说法，或通过联系我们页面向鸣添咨询。", "unknown", List.of());
     private static final int SOURCE_LIMIT = 5;
@@ -55,7 +58,7 @@ class CompanionController {
     @GetMapping("/api/public/companion")
     Map<String, List<String>> suggestedQuestions() {
         return Map.of("suggestions", db.queryForList(
-            "SELECT question FROM companion_knowledge WHERE enabled=1" + SORT + " LIMIT 4", String.class));
+            "SELECT question " + MATERIALS + " WHERE enabled=1 AND material.entry_id IS NULL" + SORT + " LIMIT 4", String.class));
     }
 
     @PostMapping("/api/public/companion/answer")
@@ -70,10 +73,10 @@ class CompanionController {
         Set<String> previousTerms = history.isEmpty() || normalized.length() > 18
             ? Set.of() : bigrams(normalize(history.getLast().question()));
         var search = new KnowledgeSearch();
-        db.query("SELECT * FROM companion_knowledge WHERE enabled=1" + SORT, rs -> {
+        db.query("SELECT * " + MATERIALS + " WHERE enabled=1" + SORT, rs -> {
             Entry entry = ROW.mapRow(rs, 0);
             int direct = score(normalized, entry);
-            if (direct > search.directScore) {
+            if (entry.sourceFile() == null && direct > search.directScore) {
                 search.directScore = direct;
                 search.direct = entry;
             }
@@ -140,23 +143,32 @@ class CompanionController {
         void rank(Entry entry, int direct, Set<String> terms, Set<String> previousTerms) {
             String title = normalize(entry.question() + " " + entry.keywords());
             int titleScore = (int) (hits(title, terms) * 10 + hits(title, previousTerms) * 3);
-            int bestScore = -1;
-            String bestExcerpt = "";
+            Slice best = null;
+            Slice second = null;
             for (int start = 0; start < entry.answer().length(); start += 900) {
                 int end = Math.min(start + EXCERPT_SIZE, entry.answer().length());
                 String excerpt = entry.answer().substring(start, end);
                 String body = normalize(excerpt);
-                int score = (int) (hits(body, terms) * 3 + hits(body, previousTerms));
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestExcerpt = excerpt;
+                var slice = new Slice((int) (hits(body, terms) * 3 + hits(body, previousTerms)), excerpt);
+                if (best == null || slice.score() > best.score()) {
+                    second = best;
+                    best = slice;
+                } else if (second == null || slice.score() > second.score()) {
+                    second = slice;
                 }
                 if (end == entry.answer().length()) break;
             }
-            int rank = direct + titleScore + bestScore;
+            if (best == null) return;
+            offer(entry.question(), best.text(), direct + titleScore + best.score());
+            if (entry.sourceFile() != null && second != null && second.score() >= 6) {
+                offer(entry.question(), second.text(), second.score() + titleScore / 2);
+            }
+        }
+
+        private void offer(String title, String excerpt, int rank) {
             if (rank < 5 || top.size() == SOURCE_LIMIT && top.element().score() >= rank) return;
             if (top.size() == SOURCE_LIMIT) top.remove();
-            top.add(new Hit(rank, order++, entry.question(), bestExcerpt));
+            top.add(new Hit(rank, order++, title, excerpt));
         }
 
         List<Source> sources() {
@@ -178,26 +190,32 @@ class CompanionController {
         if (!List.of("", "enabled", "disabled").contains(status)) throw SiteInput.invalid("知识状态无效");
         String search = SiteInput.search(q);
         boolean enabled = "enabled".equals(status);
-        long total = db.queryForObject("SELECT count(*) " + FILTER, Long.class, status, enabled, search, search, search);
-        List<Entry> items = db.query("SELECT * " + FILTER + SORT + " LIMIT ? OFFSET ?", ROW,
-            status, enabled, search, search, search, pageSize, (page - 1L) * pageSize);
+        long total = db.queryForObject("SELECT count(*) " + MATERIALS + FILTER, Long.class, status, enabled, search, search, search, search);
+        List<Entry> items = db.query("SELECT * " + MATERIALS + FILTER + SORT + " LIMIT ? OFFSET ?", ROW,
+            status, enabled, search, search, search, search, pageSize, (page - 1L) * pageSize);
         return new ContentStore.Page<>(items, total, page, pageSize);
     }
 
     @PostMapping("/api/admin/knowledge")
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     Entry create(@RequestBody JsonNode input) {
-        Entry entry = read(input, UUID.randomUUID().toString());
+        Entry entry = read(input, UUID.randomUUID().toString(), null);
         db.update("INSERT INTO companion_knowledge(id,question,keywords,answer,enabled,sort_order) VALUES (?,?,?,?,?,?)",
             entry.id(), entry.question(), entry.keywords(), entry.answer(), entry.enabled(), entry.sortOrder());
+        saveFileName(entry);
         return entry;
     }
 
     @PutMapping("/api/admin/knowledge/{id}")
+    @Transactional
     Entry update(@PathVariable String id, @RequestBody JsonNode input) {
-        Entry entry = read(input, id);
+        Entry current = db.query("SELECT * " + MATERIALS + " WHERE id=?", ROW, id).stream().findFirst()
+            .orElseThrow(() -> SiteInput.missing("未找到这份资料"));
+        Entry entry = read(input, id, current);
         checkChanged(db.update("UPDATE companion_knowledge SET question=?,keywords=?,answer=?,enabled=?,sort_order=? WHERE id=?",
             entry.question(), entry.keywords(), entry.answer(), entry.enabled(), entry.sortOrder(), id));
+        saveFileName(entry);
         return entry;
     }
 
@@ -207,16 +225,32 @@ class CompanionController {
         checkChanged(db.update("DELETE FROM companion_knowledge WHERE id=?", id));
     }
 
-    private static Entry read(JsonNode input, String id) {
+    private void saveFileName(Entry entry) {
+        if (entry.sourceFile() == null) return;
+        db.update("""
+            INSERT INTO companion_knowledge_material(entry_id, file_name) VALUES (?,?)
+            ON CONFLICT(entry_id) DO UPDATE SET file_name = excluded.file_name
+            """, entry.id(), entry.sourceFile());
+    }
+
+    private static Entry read(JsonNode input, String id, Entry current) {
         String question = SiteInput.text(input, "question", 160, true);
-        if (normalize(question).length() < 2) throw SiteInput.invalid("标准问题至少需要两个有效字符");
-        String keywords = SiteInput.text(input, "keywords", 400, false);
-        String answer = SiteInput.text(input, "answer", 12000, true);
-        return new Entry(id, question, keywords, answer, SiteInput.flag(input, "enabled", true), SiteInput.sortOrder(input));
+        if (normalize(question).isEmpty()) throw SiteInput.invalid("请填写有效的资料标题");
+        String keywords = input.has("keywords") || current == null
+            ? SiteInput.text(input, "keywords", 400, false) : current.keywords();
+        String answer = SiteInput.text(input, "answer", KnowledgeImport.TEXT_LIMIT, true);
+        String fileName = SiteInput.text(input, "sourceFile", 200, false);
+        if (!fileName.isEmpty() && (fileName.contains("/") || fileName.contains("\\")
+                || fileName.codePoints().anyMatch(Character::isISOControl)
+                || !fileName.matches("(?i).+\\.(pdf|docx|txt|md)"))) {
+            throw SiteInput.invalid("资料文件名无效");
+        }
+        if (fileName.isEmpty()) fileName = current == null ? null : current.sourceFile();
+        return new Entry(id, question, keywords, answer, SiteInput.flag(input, "enabled", true), SiteInput.sortOrder(input), fileName);
     }
 
     private static void checkChanged(int changed) {
-        if (changed == 0) throw SiteInput.missing("未找到这条知识");
+        if (changed == 0) throw SiteInput.missing("未找到这份资料");
     }
 
     private static String normalize(String value) {
@@ -233,10 +267,11 @@ class CompanionController {
             .mapToInt(word -> Math.min(word.length(), 30) * 4 + 6).sum();
     }
 
-    record Entry(String id, String question, String keywords, String answer, boolean enabled, int sortOrder) {}
+    record Entry(String id, String question, String keywords, String answer, boolean enabled, int sortOrder, String sourceFile) {}
     record Reply(boolean matched, String question, String answer, String mode, List<String> sources) {}
     record Settings(boolean enabled, boolean industryEnabled, String instructions, String constraints, boolean configured) {}
     record Source(int number, String title, String excerpt) {}
     record Turn(String question, String answer) {}
+    private record Slice(int score, String text) {}
     private record Hit(int score, int order, String title, String excerpt) {}
 }

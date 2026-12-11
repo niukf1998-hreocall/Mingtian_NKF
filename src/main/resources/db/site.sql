@@ -159,3 +159,8 @@ CREATE TABLE IF NOT EXISTS companion_settings (
 
 INSERT OR IGNORE INTO companion_settings(id, enabled, industry_enabled)
 VALUES (1, 1, 1);
+
+CREATE TABLE IF NOT EXISTS companion_knowledge_material (
+    entry_id TEXT PRIMARY KEY REFERENCES companion_knowledge(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL
+);
