@@ -3,7 +3,6 @@ package com.mingtian.cms;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.mingtian.cms.ContentStore.Article;
 import com.mingtian.cms.ContentStore.Category;
-import com.mingtian.cms.ContentStore.Job;
 import com.mingtian.cms.ContentStore.Page;
 import com.mingtian.cms.ContentStore.PageRequest;
 import java.time.LocalDate;
@@ -36,10 +35,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api")
 class ContentController {
     private static final Set<String> ARTICLE_STATES = Set.of("draft", "published", "offline");
-    private static final Set<String> JOB_STATES = Set.of("draft", "open", "closed");
-    private static final Safelist JOB_MARKUP = Safelist.none()
-        .addTags("p", "br", "ul", "ol", "li", "strong", "b", "em", "h2", "h3", "mark");
-    private static final Safelist ARTICLE_MARKUP = new Safelist(JOB_MARKUP)
+    private static final Safelist ARTICLE_MARKUP = Safelist.none()
+        .addTags("p", "br", "ul", "ol", "li", "strong", "b", "em", "h2", "h3", "mark")
         .addTags("blockquote", "a", "img", "figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td")
         .addAttributes("a", "href")
         .addProtocols("a", "href", "http", "https", "mailto")
@@ -89,26 +86,6 @@ class ContentController {
 
     private Article publishedArticle(String slug, String today) {
         return store.news(slug, today).orElseThrow(() -> ContentStore.missing("该动态暂不可查看"));
-    }
-
-    @GetMapping("/public/jobs")
-    public Page<Job> publicJobs(@RequestParam Map<String, String> params) {
-        return jobs(params, true);
-    }
-
-    @GetMapping("/public/jobs/settings")
-    public Map<String, String> jobSettings() {
-        return store.jobSettings();
-    }
-
-    @GetMapping("/public/jobs/filters")
-    public Map<String, List<String>> jobFilters() {
-        return store.jobFilters();
-    }
-
-    @GetMapping("/public/jobs/{id}")
-    public Job publicJob(@PathVariable String id) {
-        return store.job(id, true).orElseThrow(() -> ContentStore.missing("该职位暂不可查看"));
     }
 
     @GetMapping("/admin/categories")
@@ -176,41 +153,6 @@ class ContentController {
         store.deleteArticle(id);
     }
 
-    @GetMapping("/admin/jobs")
-    public Page<Job> adminJobs(@RequestParam Map<String, String> params) {
-        return jobs(params, false);
-    }
-
-    private Page<Job> jobs(Map<String, String> params, boolean publicOnly) {
-        return store.jobs(query(params), text(params.get("department"), 100, "所属部门"),
-            text(params.get("location"), 100, "工作地点"), publicOnly ? "" : statusFilter(params.get("status"), JOB_STATES),
-            pageRequest(params, 20), publicOnly);
-    }
-
-    @GetMapping("/admin/jobs/{id}")
-    public Job adminJob(@PathVariable String id) {
-        return store.job(id, false).orElseThrow(() -> ContentStore.missing("职位不存在"));
-    }
-
-    @PostMapping("/admin/jobs")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Transactional
-    public Job createJob(@RequestBody Job body) {
-        return store.saveJob(job(UUID.randomUUID().toString(), body), true);
-    }
-
-    @PutMapping("/admin/jobs/{id}")
-    @Transactional
-    public Job updateJob(@PathVariable String id, @RequestBody Job body) {
-        return store.saveJob(job(id, body), false);
-    }
-
-    @DeleteMapping("/admin/jobs/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteJob(@PathVariable String id) {
-        store.deleteJob(id);
-    }
-
     private Article article(String id, Article body, String fallbackSlug) {
         String slug = body.slug() == null || body.slug().isBlank()
             ? fallbackSlug : identifier(body.slug(), 96, "文章路径");
@@ -221,30 +163,14 @@ class ContentController {
         Category category = store.category(categoryId).orElseThrow(() -> invalid("所选分类不存在"));
         String status = writeStatus(body.status(), ARTICLE_STATES);
         return new Article(id, slug, required(body.title(), 200, "标题"), text(body.summary(), 500, "摘要"),
-            clean(body.content(), 100_000, "正文", true), category.id(), category.name(), tags(body.tags()),
+            clean(body.content(), 100_000, "正文"), category.id(), category.name(), tags(body.tags()),
             MediaUrls.validate(text(body.coverImage(), 500, "封面路径"), jdbc), text(body.coverAlt(), 200, "封面替代文本"),
             status, publishedAt(body.publishedAt(), status), body.isFeatured(), body.isRecommended(), body.isPinned());
     }
 
-    private Job job(String id, Job body) {
-        String email = text(body.recruitmentEmail(), 254, "招聘邮箱");
-        if (!email.isEmpty() && !email.matches("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")) {
-            throw invalid("招聘邮箱格式不正确");
-        }
-        String status = writeStatus(body.status(), JOB_STATES);
-        return new Job(id, required(body.title(), 200, "职位名称"), text(body.departmentName(), 100, "所属部门"),
-            text(body.location(), 100, "工作地点"), text(body.employmentType(), 100, "工作性质"),
-            text(body.education(), 100, "学历要求"), text(body.experience(), 100, "工作经验"),
-            text(body.salary(), 100, "薪资范围"), clean(body.responsibilities(), 30_000, "岗位职责", false),
-            clean(body.requirements(), 30_000, "任职要求", false), clean(body.bonus(), 30_000, "加分项", false),
-            clean(body.benefits(), 30_000, "福利待遇", false), email,
-            MediaUrls.validate(text(body.coverImage(), 500, "配图路径"), jdbc), status, publishedAt(body.publishedAt(), status),
-            order(body.sortOrder()));
-    }
-
-    private String clean(String value, int length, String field, boolean article) {
-        Document source = Jsoup.parseBodyFragment(text(value, length, field), article ? "https://cms.invalid/" : "");
-        Document sanitized = new Cleaner(article ? ARTICLE_MARKUP : JOB_MARKUP).clean(source);
+    private String clean(String value, int length, String field) {
+        Document source = Jsoup.parseBodyFragment(text(value, length, field), "https://cms.invalid/");
+        Document sanitized = new Cleaner(ARTICLE_MARKUP).clean(source);
         sanitized.outputSettings().prettyPrint(false);
         sanitized.select("a[href^=//]").removeAttr("href");
         for (var image : sanitized.select("img")) {

@@ -133,7 +133,7 @@ INSERT OR IGNORE INTO companion_knowledge(id,question,keywords,answer,sort_order
 SELECT 'seed-contact','怎么联系鸣添合作？','联系,合作,商务,采购,供应商','请在联系我们页面选择合作意向，填写联系人、地区和需求后提交。提交后可保留受理编号。',20
 WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 6);
 INSERT OR IGNORE INTO companion_knowledge(id,question,keywords,answer,sort_order)
-SELECT 'seed-recruitment','如何查看招聘职位？','招聘,职位,求职,简历,应聘','请在加入我们页面查看招聘中的岗位。打开职位详情，可以查看任职要求和当前投递方式。',30
+SELECT 'seed-recruitment','如何联系鸣添招聘？','招聘,职位,求职,简历,应聘','请前往「加入我们」查看鸣添已公开的招聘联系方式。',30
 WHERE NOT EXISTS (SELECT 1 FROM site_seed_versions WHERE version = 6);
 INSERT OR IGNORE INTO site_seed_versions(version) VALUES (6);
 COMMIT;
@@ -164,3 +164,16 @@ CREATE TABLE IF NOT EXISTS companion_knowledge_material (
     entry_id TEXT PRIMARY KEY REFERENCES companion_knowledge(id) ON DELETE CASCADE,
     file_name TEXT NOT NULL
 );
+
+
+-- The recruitment page now shows configurable contact methods. Keep existing public email and historical records.
+INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
+VALUES ('recruitment-email', 'contact', 'recruitment-email', '招聘邮箱'),
+       ('recruitment-phone', 'contact', 'recruitment-phone', '招聘手机号'),
+       ('recruitment-qr', 'contact', 'recruitment-qr', '招聘二维码');
+
+UPDATE companion_knowledge
+SET question = '如何联系鸣添招聘？',
+    answer = '请前往「加入我们」查看鸣添已公开的招聘联系方式。'
+WHERE id = 'seed-recruitment' AND question = '如何查看招聘职位？'
+  AND answer = '请在加入我们页面查看招聘中的岗位。打开职位详情，可以查看任职要求和当前投递方式。';

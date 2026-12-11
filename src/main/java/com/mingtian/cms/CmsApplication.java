@@ -15,6 +15,9 @@ import org.springframework.boot.jdbc.init.DataSourceScriptDatabaseInitializer;
 import org.springframework.boot.sql.init.DatabaseInitializationMode;
 import org.springframework.boot.sql.init.DatabaseInitializationSettings;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,6 +61,12 @@ public class CmsApplication {
 
     @Controller
     static class AdminPage {
+        @GetMapping("/job-detail.html")
+        ResponseEntity<Void> formerJobPage() {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                .header(HttpHeaders.LOCATION, "/join.html#recruitment").build();
+        }
+
         @GetMapping("/admin")
         String redirect() {
             return "redirect:/admin/";

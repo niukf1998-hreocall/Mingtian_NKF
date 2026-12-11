@@ -28,11 +28,6 @@ class ContentStore {
                    String coverAlt, String status, String publishedAt, boolean isFeatured,
                    boolean isRecommended, boolean isPinned) {}
 
-    record Job(String id, String title, String departmentName, String location, String employmentType,
-               String education, String experience, String salary, String responsibilities,
-               String requirements, String bonus, String benefits, String recruitmentEmail,
-               String coverImage, String status, String publishedAt, int sortOrder) {}
-
     record PageRequest(int page, int pageSize) {
         long offset() {
             return ((long) page - 1) * pageSize;
@@ -46,9 +41,7 @@ class ContentStore {
     private static final String ARTICLE_COLUMNS = "SELECT a.*, c.name AS category_name";
     private static final String ARTICLE_SORT = "a.is_pinned DESC, a.published_at DESC, a.id DESC";
     private static final String ARTICLE_ORDER = " ORDER BY " + ARTICLE_SORT;
-    private static final String JOB_ORDER = " ORDER BY sort_order, published_at DESC, id";
     private static final String NEWS_VISIBLE = "a.status = 'published' AND a.published_at <= :today";
-    private static final String JOB_VISIBLE = "status = 'open' AND published_at <= :today";
     private static final String PAGE_LIMIT = " LIMIT :limit OFFSET :offset";
     private static final TypeReference<List<String>> TAG_TYPE = new TypeReference<>() {};
 
@@ -239,79 +232,6 @@ class ContentStore {
             + " ORDER BY (a.category_id = :category) DESC, " + ARTICLE_SORT + " LIMIT 3")
             .params(Map.of("today", today, "id", article.id(), "category", article.categoryId()))
             .query(articleMapper).list();
-    }
-
-    private static final RowMapper<Job> JOB_MAPPER = (row, number) -> new Job(
-        row.getString("id"), row.getString("title"), row.getString("department_name"), row.getString("location"),
-        row.getString("employment_type"), row.getString("education"), row.getString("experience"),
-        row.getString("salary"), row.getString("responsibilities"), row.getString("requirements"),
-        row.getString("bonus"), row.getString("benefits"), row.getString("recruitment_email"),
-        row.getString("cover_image"), row.getString("status"), row.getString("published_at"), row.getInt("sort_order"));
-
-    Page<Job> jobs(String query, String department, String location, String status, PageRequest request, boolean publicOnly) {
-        String from = " FROM jobs WHERE " + (publicOnly ? JOB_VISIBLE : "(:status = '' OR status = :status)") + """
-             AND (:department = '' OR department_name = :department)
-             AND (:location = '' OR location = :location)
-             AND instr(lower(title), lower(:q)) > 0
-            """;
-        Map<String, ?> filters = publicOnly
-            ? Map.of("today", today(), "q", query, "department", department, "location", location)
-            : Map.of("status", status, "q", query, "department", department, "location", location);
-        return page("SELECT *", from, JOB_ORDER, filters, request, JOB_MAPPER);
-    }
-
-    Optional<Job> job(String id, boolean publicOnly) {
-        if (publicOnly) {
-            return sql.sql("SELECT * FROM jobs WHERE id = :id AND status IN ('open', 'closed') AND published_at <= :today")
-                .params(Map.of("id", id, "today", today())).query(JOB_MAPPER).optional();
-        }
-        return sql.sql("SELECT * FROM jobs WHERE id = :id").param("id", id).query(JOB_MAPPER).optional();
-    }
-
-    Job saveJob(Job job, boolean create) {
-        String statement = create ? """
-            INSERT INTO jobs (id, title, department_name, location, employment_type, education, experience, salary,
-              responsibilities, requirements, bonus, benefits, recruitment_email, cover_image, status, published_at, sort_order)
-            VALUES (:id, :title, :departmentName, :location, :employmentType, :education, :experience, :salary,
-              :responsibilities, :requirements, :bonus, :benefits, :recruitmentEmail, :coverImage, :status, :publishedAt, :sortOrder)
-            """ : """
-            UPDATE jobs SET title = :title, department_name = :departmentName, location = :location,
-              employment_type = :employmentType, education = :education, experience = :experience, salary = :salary,
-              responsibilities = :responsibilities, requirements = :requirements, bonus = :bonus, benefits = :benefits,
-              recruitment_email = :recruitmentEmail, cover_image = :coverImage, status = :status,
-              published_at = :publishedAt, sort_order = :sortOrder
-            WHERE id = :id
-            """;
-        try {
-            updated(sql.sql(statement).paramSource(job).update(), "职位不存在");
-        } catch (DataIntegrityViolationException ex) {
-            throw conflict("职位图片不可用，请检查后重试");
-        }
-        return job;
-    }
-
-    void deleteJob(String id) {
-        updated(sql.sql("DELETE FROM jobs WHERE id = :id").param("id", id).update(), "职位不存在");
-    }
-
-    Map<String, List<String>> jobFilters() {
-        String base = " FROM jobs WHERE " + JOB_VISIBLE;
-        String today = today();
-        List<String> locations = sql.sql("SELECT DISTINCT location" + base + " AND location <> '' ORDER BY location")
-            .param("today", today).query(String.class).list();
-        List<String> departments = sql.sql("SELECT DISTINCT department_name" + base
-            + " AND department_name <> '' ORDER BY department_name")
-            .param("today", today).query(String.class).list();
-        return Map.of("locations", locations, "departments", departments);
-    }
-
-    Map<String, String> jobSettings() {
-        return Map.of("recruitmentEmail", contact("recruitment-email"), "notice", contact("recruitment-notice"));
-    }
-
-    private String contact(String key) {
-        return sql.sql("SELECT text FROM site_entries WHERE kind = 'contact' AND entry_key = :key AND enabled = 1")
-            .param("key", key).query(String.class).optional().orElse("");
     }
 
     private static void updated(int affected, String message) {

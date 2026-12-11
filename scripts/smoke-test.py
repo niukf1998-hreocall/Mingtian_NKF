@@ -131,7 +131,7 @@ def run(api, username, password):
     for path, marker in (
         ("/", "智养好蛋"),
         ("/news.html", "最新动态"),
-        ("/join.html", "寻找与我们同行的你"),
+        ("/join.html", "联系鸣添招聘"),
         ("/contact.html", "合作意向"),
         ("/admin/", "工作台"),
     ):
@@ -215,35 +215,18 @@ def run(api, username, password):
     api.request("DELETE", resource_path("media", media1["id"]), expected=409)
     print("PASS draft isolation, scheduling, publication, category pagination, body sanitization and media references")
 
-    job_fields = {
-        "title": "CMS 联调岗位 " + sample,
-        "departmentName": "联调部门",
-        "location": "杭州",
-        "employmentType": "全职",
-        "salary": "10–15K",
-        "responsibilities": "<p>验证门户与管理台联动。</p>",
-        "requirements": "<p>熟悉开发流程。</p>",
-        "coverImage": media1["url"],
-        "status": "draft",
-        "publishedAt": today,
-        "sortOrder": 500,
-    }
-    job = api.create("jobs", data=job_fields)
-    job_path = resource_path("jobs", job["id"])
-    public_job = "/api/public/jobs/" + quote(str(job["id"]), safe="")
-    list_jobs = "/api/public/jobs?" + urlencode({"q": sample})
-    api.request("GET", public_job, expected=404)
-    api.request("PUT", job_path, data={**job_fields, "status": "open"})
-    _, opening = api.request("GET", public_job)
-    check(opening["title"] == job_fields["title"], "Open job details differ")
-    _, jobs = api.request("GET", list_jobs)
-    check(jobs["total"] == 1 and jobs["items"][0]["id"] == job["id"], "Open job search missed fixture")
-    api.request("PUT", job_path, data={**job_fields, "status": "closed"})
-    _, closed = api.request("GET", public_job)
-    check(closed["status"] == "closed", "Existing public job URL lost its ended state")
-    _, jobs = api.request("GET", list_jobs)
-    check(jobs["total"] == 0, "Closed job remains in recruiting search")
-    print("PASS job opening, search and ending")
+    _, public_site = api.request("GET", "/api/public/site")
+    contacts = {row["key"]: row for row in public_site if row["kind"] == "contact"}
+    check({"recruitment-email", "recruitment-phone", "recruitment-qr"}.issubset(contacts),
+          "Missing recruitment contact settings")
+    api.request("GET", "/api/public/jobs", expected=404)
+    api.request("GET", "/api/public/applications/settings", expected=404)
+    api.request("GET", "/api/admin/jobs", expected=404)
+    api.request("POST", "/api/admin/jobs", data={}, expected=404)
+    phone_path = resource_path("site", contacts["recruitment-phone"]["id"])
+    _, phone = api.request("GET", phone_path)
+    api.request("PUT", phone_path, data={**phone, "text": "abcd"}, expected=400)
+    print("PASS recruitment settings, phone validation and retired job routes")
 
     banner_fields = {
         "kind": "banner",

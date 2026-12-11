@@ -953,8 +953,7 @@ dialog::backdrop {
 .content-editor .dialog-header h2 { overflow-wrap: anywhere; }
 .content-editor .dialog-header button { flex-shrink: 0; }
 .content-editor-toolbar,
-.content-editor-tabs,
-.job-salary-choices { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.content-editor-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .content-editor-toolbar { grid-column: 1 / -1; justify-content: space-between; }
 .content-editor-badge {
   padding: 5px 12px;
@@ -988,8 +987,6 @@ dialog::backdrop {
 .content-preview h3 { margin: 0; font-size: 16px; }
 .content-editor-hint { margin: 5px 0 22px; color: var(--muted); }
 .content-editor-grid { gap: 18px; }
-.job-salary-choices { margin-top: 3px; }
-.job-salary-choices .button { padding: 3px 9px; min-height: 28px; font-size: 12px; }
 .content-editor .article-surface { min-height: 125px; }
 .content-editor .rich-toolbar { flex-wrap: wrap; margin: 0; }
 .content-editor .rich-toolbar [aria-pressed="true"] { background: #e7f1ff; border-color: #bcd9fb; color: #084f9e; }

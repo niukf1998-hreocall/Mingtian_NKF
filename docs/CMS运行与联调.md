@@ -34,28 +34,24 @@
 | `GET /api/public/health`、`GET /api/public/site` | 检查服务和数据库，获取站点配置。 |
 | `GET /api/public/categories`、`GET /api/public/news` | 新闻分类及已发布新闻列表。支持 `category`、`page`、`pageSize`。 |
 | `GET /api/public/news/featured`、`/news/recommended`、`/news/{slug}`、`/news/{slug}/related` | 精选、首页推荐、详情和相关文章。均属于 `/api/public`。 |
-| `GET /api/public/jobs`、`/jobs/settings`、`/jobs/filters`、`/jobs/{id}` | 岗位列表、投递文案、筛选项、详情。列表支持 `q`、`location`、`department` 和分页。均属于 `/api/public`。 |
 | `GET /api/public/inquiries/settings`、`POST /api/public/inquiries` | 查询咨询开关及提交已同意隐私说明的合作意向。 |
-| `GET /api/public/applications/settings`、`POST /api/public/applications` | 查询站内投递开关及投递开放职位。提交包含 JSON 部件 `application` 和可选 PDF 部件 `resume` 的 multipart 请求。 |
 | `POST /api/admin/login`、`GET /api/admin/session`、`POST /api/admin/logout` | 登录、恢复会话和退出。登录响应包含 `csrfToken`。 |
 | `GET /api/admin/overview` | 工作台数据概览。 |
-| `/api/admin/{articles,categories,jobs,site}` | 集合 GET/POST，项目 PUT/DELETE。按模块支持关键词、类型或状态筛选。 |
+| `/api/admin/{articles,categories,site}` | 集合 GET/POST，项目 PUT/DELETE。按模块支持关键词、类型或状态筛选。 |
 | `GET/POST /api/admin/media`、`DELETE /api/admin/media/{id}` | 分页素材列表、multipart `file` 上传、删除无引用素材。支持 JPEG/PNG/GIF/WebP，最高 5 MB、1600 万像素。 |
 | `GET /api/admin/inquiries`、`PUT/DELETE /api/admin/inquiries/{id}` | 查询合作意向、修改处理状态或删除。 |
 
 文章状态为 `draft`、`published`、`offline`。岗位状态为 `draft`、`open`、`closed`，结束岗位从列表移除，原详情链接仍显示结束说明。资讯正文及岗位富文本支持经服务端净化的 HTML。站点配置沿用清单中的键与字段。新增 Banner 和导航可直接添加记录。新增一种静态页面挂钩时，需在页面上加对应的配置键。
 
-## 招聘职位编辑
+## 招聘联系方式
 
-打开后台「招聘职位」，在「基础信息」「职位描述」「发布设置」中编辑。桌面端默认并排预览，窄屏点击「预览前台效果」即可查看。富文本字段 `responsibilities`、`requirements`、`bonus`、`benefits` 继续保存语义化 HTML。后台编辑器粘贴和保存时净化内容，服务端用 Jsoup 允许列表重新净化，官网渲染也按允许列表重建标签且丢弃属性。
-
-保存草稿后，职位仅在管理台可见。选择「招聘中」并点击「保存并发布」后，发布日期为当天或更早的职位可以在官网查看和投递。将已发布职位保存成草稿会撤下该职位。预览使用编辑器内存中的表单内容，可在保存前检查文案和版式。
+进入「站点配置 → 加入我们」，分别编辑招聘二维码、邮箱和手机号。二维码可从媒体库选择或上传，官网按完整图片展示。邮箱和手机号会生成可点击的邮件与电话链接。只有已启用且内容有效的方式会显示。旧职位详情地址会跳转到招聘联系方式。
 
 ## 完整联调
 
 1. 登录 **内容管理**，在 **文章管理** 新建文章，选择分类，填写文章标识、摘要、正文，并选择当天或更早的发布日期。保存为草稿，打开前台新闻页确认文章尚未列出，再发布并刷新前台。点击标题确认详情、正文和封面正确。下架后，从列表和详情撤下。
 2. 在 **站点配置** 编辑已有首页 Banner 或内页图片位，上传图片或选择媒体库图片并保存。打开对应前台页面或刷新，确认图片立即更新。原素材可在图片位中保留或恢复。若有多个启用 Banner，按排序值切换。
-3. 在 **招聘管理** 新建岗位并设置为招聘中。刷新「加入我们」，按名称、地点和部门筛选并查看详情。结束招聘后，确认列表移除该岗位，原详情链接显示招聘已结束。
+3. 在 **站点配置 → 加入我们** 保存招聘联系方式。打开官网「加入我们」确认二维码可扫描、邮箱和电话可点击。停用一项后，确认该项隐藏。
 4. 若 `CMS_INQUIRIES_ENABLED=true`，在「联系我们」填写表单并同意隐私说明。在后台 **合作咨询** 查看和处理该记录。本地测试使用示例信息。
 5. 用 Python 3.9 或更新版本，在独立本地数据库运行回归脚本。脚本读取 `CMS_ADMIN_PASSWORD`，未设置时会提示在终端输入密码。
 
@@ -75,7 +71,7 @@ python3 scripts/smoke-test.py --base-url http://127.0.0.1:8765 --username admin
 
 ## 表单邮件
 
-合作意向继续保存到 CMS。配置邮箱后，每次有效提交都会将对应表单内容寄到业务邮箱。「加入我们」中的开放职位提供站内申请，支持选填 PDF 简历。邮件采用后台队列发送；暂时发送失败时会定时重试，访客页面显示的是受理编号。申请内容与附件在邮件交付前保存在队列，交付后从队列移除。
+合作意向继续保存到 CMS。配置邮箱后，每次有效提交都会将对应表单内容寄到业务邮箱。邮件采用后台队列发送。暂时发送失败时会定时重试，访客页面显示受理编号。
 
 提交成功后页面弹窗显示受理编号。发送邮件时，主题和回执共用同一个编号，例如 `Cooperation-20261209-001` 或 `Resume-20261209-001`。两个渠道分别以北京时间每日从 001 计数，编号随邮件入队写入数据库，重试沿用原编号。合作意向未配置邮箱时继续返回内部受理编号。地区选项随站点离线提供，来自 `@vant/area-data` 2.2.0，许可文件位于 `dist/assets/contact/`。
 
@@ -90,7 +86,6 @@ CMS_SMTP_AUTH=true
 CMS_SMTP_SSL=true
 CMS_MAIL_FROM=zhihuipingtai@i-mingtian.com
 CMS_INQUIRY_MAIL_TO=zhihuipingtai@i-mingtian.com
-CMS_APPLICATION_MAIL_TO=zhihuipingtai@i-mingtian.com
 ```
 
-在腾讯企业邮箱开启 SMTP/客户端访问并获取客户端专用密码，在服务器配置文件内设置该密码，保持文件权限为 600。使用 `systemctl restart mingtian` 重新读取配置。测试时各提交一条合作意向与招聘申请，然后登录指定邮箱核对两封邮件。邮件发送重试可查看 `journalctl -u mingtian`。未配置发信时，合作意向仍能写入 CMS，招聘详情沿用原邮件投递方式。合作意向表单由 `CMS_INQUIRIES_ENABLED` 单独控制。
+在腾讯企业邮箱开启 SMTP/客户端访问并获取客户端专用密码，在服务器配置文件内设置该密码，保持文件权限为 600。使用 `systemctl restart mingtian` 重新读取配置。测试时提交一条合作意向，然后登录指定邮箱核对邮件。邮件发送重试可查看 `journalctl -u mingtian`。未配置发信时，合作意向仍能写入 CMS。合作意向表单由 `CMS_INQUIRIES_ENABLED` 单独控制。
