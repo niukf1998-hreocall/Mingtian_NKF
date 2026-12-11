@@ -77,6 +77,7 @@ class DeepSeekCompanion {
                 + "\n管理员附加约束：\n" + settings.constraints();
             String payload = json.writeValueAsString(Map.of(
                 "model", model, "max_tokens", 750, "temperature", 0.2,
+                "thinking", Map.of("type", "disabled"),
                 "response_format", Map.of("type", "json_object"),
                 "messages", List.of(
                     Map.of("role", "system", "content", system),
@@ -94,7 +95,11 @@ class DeepSeekCompanion {
                 return Optional.empty();
             }
             JsonNode choice = json.readTree(response.body()).path("choices").path(0);
-            if (!"stop".equals(choice.path("finish_reason").asText())) return Optional.empty();
+            String finish = choice.path("finish_reason").asText();
+            if (!"stop".equals(finish)) {
+                if ("length".equals(finish)) LOG.warn("DeepSeek companion answer reached the output token limit");
+                return Optional.empty();
+            }
             return parse(choice.path("message").path("content").asText(), sources, settings.industryEnabled());
         } catch (IOException | IllegalArgumentException failure) {
             LOG.warn("DeepSeek companion request failed ({})", failure.getClass().getSimpleName());
