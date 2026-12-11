@@ -162,6 +162,9 @@
   font-size: 13px;
   line-height: 1.4;
 }
+.news-page .nw-card > .nw-cover + .nw-meta {
+  margin-block-start: clamp(12px, 1vw, 16px);
+}
 .news-page .nw-meta span {
   color: var(--action);
   font-weight: 700;
