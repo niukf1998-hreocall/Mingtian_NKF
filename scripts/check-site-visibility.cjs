@@ -133,8 +133,7 @@ async function main() {
         '/news.html',
         '/join.html',
         '/contact.html',
-        '/news-detail.html',
-        '/job-detail.html'
+        '/news-detail.html'
       ]) {
         const page = await context.newPage({ viewport: { width: 390, height: 844 } });
         const response = await page.goto(origin + route, { waitUntil: 'networkidle' });

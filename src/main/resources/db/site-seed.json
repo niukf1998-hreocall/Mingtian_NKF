@@ -307,11 +307,6 @@
     "title": "招聘邮箱"
   },
   {
-    "kind": "contact",
-    "key": "recruitment-notice",
-    "title": "招聘公告"
-  },
-  {
     "kind": "nav",
     "key": "index",
     "title": "首页",

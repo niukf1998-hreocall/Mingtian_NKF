@@ -74,14 +74,6 @@ SELECT 'sample-industry', 'industry-collaboration', '【示例】蛋鸡产业生
        'published', '2026-01-01', 0, 1, 0
 WHERE NOT EXISTS (SELECT 1 FROM content_seed_versions WHERE version = 1);
 
-INSERT OR IGNORE INTO jobs(id, title, department_name, location, employment_type, salary, responsibilities,
-                          requirements, cover_image, status, published_at, sort_order)
-SELECT 'sample-position', '【示例】数字化运营', '数字化服务', '杭州', '全职', '面议',
-       '<p>与鸣添共同推动蛋鸡产业数字化发展。</p>',
-       '<p>期待有专业能力、创新精神与产业热情的你。</p>',
-       '/assets/digital-applications/operation-desk.jpg', 'open', '2026-01-01', 10
-WHERE NOT EXISTS (SELECT 1 FROM content_seed_versions WHERE version = 1);
-
 INSERT OR IGNORE INTO content_seed_versions(version) VALUES (1);
 
 -- Publish the industry overview once per database so CMS edits and deletions survive restarts.

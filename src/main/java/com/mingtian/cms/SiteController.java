@@ -31,6 +31,7 @@ class SiteController {
     private static final Pattern KEY = Pattern.compile("[a-z0-9][a-z0-9_-]{0,99}");
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]{0,79}");
     private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final Pattern MOBILE = Pattern.compile("(?:[+]?86[ -]?)?1[3-9][0-9]{9}");
     private static final String ENTRIES = """
             SELECT site_entries.*, framing.fit, framing.position_x, framing.position_y
             FROM site_entries LEFT JOIN site_image_framing framing ON framing.entry_id = site_entries.id
@@ -161,6 +162,9 @@ class SiteController {
         if (kind.equals("contact") && key.equals("recruitment-email") && !text.isEmpty()
                 && (text.length() > 254 || !EMAIL.matcher(text).matches())) {
             throw SiteInput.invalid("招聘邮箱格式无效");
+        }
+        if (kind.equals("contact") && key.equals("recruitment-phone") && !text.isEmpty() && !MOBILE.matcher(text).matches()) {
+            throw SiteInput.invalid("请输入有效的中国大陆手机号，可附 +86 区号");
         }
         String href = safeHref(SiteInput.text(input, "href", 1_000, false));
         String image = MediaUrls.validate(SiteInput.text(input, "imageUrl", 1_000, false), db);

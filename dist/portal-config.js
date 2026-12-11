@@ -305,6 +305,38 @@
     root.hidden = false;
   }
 
+  function applyRecruitmentContacts(entries) {
+    const cards = [...document.querySelectorAll("[data-recruitment-contact]")];
+    if (!cards.length) return;
+    const empty = document.querySelector("[data-recruitment-empty]");
+    const updateEmpty = () => { empty.hidden = cards.some((card) => !card.hidden); };
+    for (const card of cards) {
+      const key = card.dataset.recruitmentContact;
+      const row = entries.get("contact:" + key);
+      if (!row?.enabled) continue;
+      if (key === "recruitment-qr") {
+        const url = imageUrl(row.imageUrl);
+        if (!url) continue;
+        const image = card.querySelector("img");
+        image.addEventListener("error", () => {
+          card.hidden = true;
+          updateEmpty();
+        }, { once: true });
+        image.src = url;
+      } else {
+        const email = key === "recruitment-email";
+        const value = row.text;
+        const pattern = email ? /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i : /^(?:[+]?86[ -]?)?1[3-9][0-9]{9}$/;
+        if (typeof value !== "string" || !pattern.test(value)) continue;
+        const link = card.querySelector("a");
+        link.textContent = value;
+        link.href = email ? "mailto:" + encodeURIComponent(value).replace("%40", "@") : "tel:" + value.replace(/[ -]/g, "");
+      }
+      card.hidden = false;
+    }
+    updateEmpty();
+  }
+
   function showPreview(rows) {
     if (!preview) return;
     const [kind, key] = preview.split(":");
@@ -333,7 +365,7 @@
       image: '[data-cms-video="' + selectorKey + '"], [data-cms-image="' + selectorKey + '"], [data-cms-background="' + selectorKey + '"], [data-scene-panel="' + CSS.escape(key.slice("home-app-".length)) + '"] .da-frame',
       text: '[data-cms-copy="' + selectorKey + '"]',
       section: "#updates",
-      contact: key.startsWith("app-") ? ".header-action.app-download-open" : key === "inquiry-privacy" ? "#privacy-policy" : key === "business-contact" ? "[data-business-contact]" : "#positions"
+      contact: key.startsWith("app-") ? ".header-action.app-download-open" : key === "inquiry-privacy" ? "#privacy-policy" : key === "business-contact" ? "[data-business-contact]" : '[data-recruitment-contact="' + selectorKey + '"]'
     };
     const target = [...document.querySelectorAll(targets[kind])].find((item) => item.getClientRects().length);
     if (target) {
@@ -364,6 +396,7 @@
     applyBanners(rows.filter((row) => row.kind === "banner"));
     const recommended = applyHomeNews(entries.get("section:home-updates"));
     applyBusinessContact(entries.get("contact:business-contact"));
+    applyRecruitmentContacts(entries);
     if (preview === "section:home-updates") recommended.then(() => showPreview(rows));
     else showPreview(rows);
   });

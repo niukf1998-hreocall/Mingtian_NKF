@@ -56,14 +56,12 @@ final class ApiSupport {
         String today = LocalDate.now(ZoneId.of("Asia/Shanghai")).toString();
         return database.queryForObject("""
                 SELECT (SELECT count(*) FROM articles), (SELECT count(*) FROM categories),
-                       (SELECT count(*) FROM jobs), (SELECT count(*) FROM site_entries),
-                       (SELECT count(*) FROM media), (SELECT count(*) FROM inquiries),
-                       (SELECT count(*) FROM articles WHERE status = 'published' AND published_at <= ?),
-                       (SELECT count(*) FROM jobs WHERE status = 'open' AND published_at <= ?)
+                       (SELECT count(*) FROM site_entries), (SELECT count(*) FROM media),
+                       (SELECT count(*) FROM inquiries),
+                       (SELECT count(*) FROM articles WHERE status = 'published' AND published_at <= ?)
                 """, (rs, row) -> Map.of(
-                "articles", rs.getInt(1), "categories", rs.getInt(2), "jobs", rs.getInt(3),
-                "site", rs.getInt(4), "media", rs.getInt(5), "inquiries", rs.getInt(6),
-                "publishedArticles", rs.getInt(7), "openJobs", rs.getInt(8)), today, today);
+                "articles", rs.getInt(1), "categories", rs.getInt(2), "site", rs.getInt(3),
+                "media", rs.getInt(4), "inquiries", rs.getInt(5), "publishedArticles", rs.getInt(6)), today);
     }
 
     @RestControllerAdvice
