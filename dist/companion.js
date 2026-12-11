@@ -1,4 +1,4 @@
-/* 官网智能伙伴从同源知识库查找答案。 */
+/* 官网智能伙伴使用同源问答接口。 */
 (() => {
   const api = window.MingtianPortal;
   if (!api) return;
@@ -32,7 +32,7 @@
       <div class="companion-greeting">
         <div>
           <h2 id="companion-title">你好，我是鸣鸣</h2>
-          <p>可以问我关于鸣添的服务、合作和招聘。</p>
+          <p>可咨询鸣添服务、合作和蛋鸡行业。请勿输入联系方式、证件号等个人信息。</p>
         </div>
       </div>
       <div class="companion-conversation">
@@ -54,6 +54,7 @@
   const send = form.querySelector('button');
   const log = dialog.querySelector('.companion-log');
   const suggestions = dialog.querySelector('.companion-suggestions');
+  const history = [];
   let pending = false;
   let suggestionRequest = 0;
 
@@ -88,7 +89,7 @@
     if (!question || pending) return;
     pending = true;
     send.disabled = true;
-    send.textContent = '查询中';
+    send.textContent = '回答中';
     input.value = '';
     appendMessage(question, true);
     const message = appendMessage('正在查找相关答案…');
@@ -96,10 +97,21 @@
       const answer = await api.request('/companion/answer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
-        signal: AbortSignal.timeout?.(9000)
+        body: JSON.stringify({ question, history }),
+        signal: AbortSignal.timeout?.(16000)
       });
       message.textContent = answer.answer;
+      history.push({ question: question.slice(0, 160), answer: answer.answer.slice(0, 500) });
+      if (history.length > 2) history.shift();
+      const caption = answer.mode === 'industry' ? 'AI 生成 · 行业参考'
+        : answer.mode === 'local' ? '知识库快速回答'
+        : answer.mode === 'knowledge' ? '参考资料 · ' + answer.sources.join('、') : '';
+      if (caption) {
+        const meta = document.createElement('small');
+        meta.className = 'companion-answer-meta';
+        meta.textContent = caption;
+        message.append(meta);
+      }
       if (!answer.matched) {
         const link = document.createElement('a');
         link.href = "/contact.html#cooperate";

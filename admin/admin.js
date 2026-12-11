@@ -240,13 +240,14 @@ const config = {
     title: '智能伙伴知识库',
     singular: '问答',
     icon: '◇',
-    description: '维护官网智能伙伴的问答和匹配关键词。',
+    description: '维护可公开的问答和资料，并设置 DeepSeek 的回答方式。',
     statuses: ['enabled', 'disabled'],
     columns: ['标准问题', '关键词', '状态', '排序', '操作'],
     fields: [
-      field('question', '标准问题', 'text', { required: true, max: 160, wide: true }),
+      field('question', '标准问题或资料标题', 'text', { required: true, max: 160, wide: true }),
       field('keywords', '匹配关键词', 'text', { max: 400, wide: true, hint: '使用逗号分隔，每个关键词至少两个字符，例如 咨询,合作,商务。' }),
-      field('answer', '回答', 'textarea', { required: true, max: 3000, wide: true, rows: 7 }),
+      field('answer', '答案或资料正文', 'textarea', { required: true, max: 12000, wide: true, rows: 9,
+        hint: '最多 12,000 字符。请只录入可对外公开的内容。' }),
       field('sortOrder', '排序', 'number', { default: 0, hint: '数字越小，越优先显示在常见问题和同分答案中。' }),
       field('enabled', '启用', 'checkbox', { default: true })
     ]
@@ -731,6 +732,10 @@ function renderRoute(focus = false) {
     else actions.append(button((key === 'farms' ? '新增' : '新建') + module.singular, () => openEditor(key), 'primary'));
   }
   const publicPages = { articles: '/news.html', categories: '/news.html#latest-news', jobs: '/join.html#positions', inquiries: '/contact.html#cooperate', farms: '/#scale' };
+  if (route === 'knowledge') {
+    actions.prepend(button('Agent 指令与约束', openCompanionSettings));
+    actions.prepend(previewLink('/', '查看官网智能伙伴 ↗'));
+  }
   if (route === 'jobs') {
     actions.prepend(button('编辑加入我们页', () => {
       pageState('site').pageKey = 'join';
@@ -1570,7 +1575,8 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
         && (!row || sitePage(row) !== 'archive')) {
       current.read.imageFraming = mountImageFraming(namedInputs.imageUrl, row);
     }
-    editor.oninput = key === 'site' ? () => { current.dirty = true; } : null;
+    editor.oninput = ['site', 'knowledge'].includes(key) ? () => { current.dirty = true; } : null;
+    if (key === 'knowledge') mountKnowledgeImport(namedInputs.answer);
     if (key === 'jobs') mountJobEditor(editor, current, namedInputs);
     else if (key === 'articles') mountArticleEditor(editor, current, namedInputs);
     else editor.replaceChildren(guidance || '',
@@ -1583,6 +1589,83 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
       editor.replaceChildren();
       feedback('editor-error', error.message);
     }
+  }
+}
+
+function mountKnowledgeImport(wrap) {
+  const body = wrap.querySelector('textarea');
+  const file = node('input', { type: 'file', accept: '.txt,.md,text/plain,text/markdown', hidden: true });
+  wrap.append(file, node('div', { class: 'media-tools' }, button('导入 TXT / Markdown', () => file.click())));
+  file.addEventListener('change', async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    file.value = '';
+    feedback('editor-error');
+    try {
+      if (!/\.(txt|md)$/i.test(selected.name) || selected.size > 48_000) {
+        throw new Error('请选择 48 KB 以内的 TXT 或 Markdown 文件。');
+      }
+      let text;
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(await selected.arrayBuffer()).trim();
+      } catch {
+        throw new Error('请将资料保存为 UTF-8 编码后重试。');
+      }
+      if (!text || text.length > body.maxLength || text.includes('\0')) {
+        throw new Error('资料须为纯文本且不超过 12,000 字符。');
+      }
+      if (!body.isConnected || !byId('editor').open) return;
+      if (body.value.trim() && !window.confirm('用文件内容替换当前正文？')) return;
+      body.value = text;
+      body.dispatchEvent(new Event('input', { bubbles: true }));
+      const title = byId('edit-question');
+      if (!title.value) title.value = selected.name.replace(/\.[^.]+$/, '').slice(0, title.maxLength);
+      body.focus();
+    } catch (error) {
+      if (body.isConnected) feedback('editor-error', error.message);
+    }
+  });
+}
+
+async function openCompanionSettings() {
+  const dialog = byId('editor');
+  if (dialog.open) return;
+  const editor = byId('editor-fields');
+  const current = { key: 'knowledge', savePath: '/companion-settings', read: {} };
+  editorState = current;
+  dialog.classList.remove('content-editor');
+  byId('editor-title').textContent = '智能伙伴 · Agent 设置';
+  byId('editor-submit').textContent = '保存设置';
+  byId('editor-submit').disabled = true;
+  editor.oninput = null;
+  editor.replaceChildren(statePanel('正在读取设置…'));
+  feedback('editor-error');
+  dialog.showModal();
+  try {
+    const settings = await request(current.savePath);
+    if (editorState !== current || !dialog.open) return;
+    const specs = [
+      field('enabled', '启用 DeepSeek 回答', 'checkbox', { wide: true }),
+      field('industryEnabled', '允许回答蛋鸡行业常识', 'checkbox', { wide: true }),
+      field('instructions', '业务指令与回答风格', 'textarea', {
+        rows: 5, max: 2000, wide: true, hint: '例如，先给结论，再用两到三点说明；优先用中文。'
+      }),
+      field('constraints', '附加约束', 'textarea', {
+        rows: 5, max: 2000, wide: true, hint: '例如，未在资料中确认的价格和合作条件，引导访客联系商务。'
+      })
+    ];
+    editor.replaceChildren(node('p', { class: 'editor-context full', role: 'status' },
+      settings.configured ? '服务器已配置 DeepSeek 凭据。可以通过官网智能伙伴试问。'
+        : '服务器尚未配置 DeepSeek 凭据。需要管理员配置 API Key，期间使用本地知识库回答。'),
+      ...specs.map((spec) => {
+        const { wrap, read } = editorInput(spec, settings);
+        current.read[spec.name] = read;
+        return wrap;
+      }));
+    editor.oninput = () => { current.dirty = true; };
+    byId('editor-submit').disabled = false;
+  } catch (error) {
+    if (editorState === current && dialog.open) feedback('editor-error', error.message);
   }
 }
 
@@ -1896,7 +1979,7 @@ byId('editor-form').addEventListener('submit', async (event) => {
   const draft = byId('content-draft-submit');
   current.saving = true;
   submit.disabled = true;
-  const busy = draft || current.videoFile;
+  const busy = draft || current.videoFile || current.savePath;
   if (busy) {
     if (draft) draft.disabled = true;
     submit.textContent = '正在保存…';
@@ -1911,7 +1994,7 @@ byId('editor-form').addEventListener('submit', async (event) => {
       const body = row && key === 'site' ? recordPayload(key, row) : {};
       for (const [name, value] of Object.entries(read)) body[name] = value();
       if (draft && event.submitter === draft) body.status = 'draft';
-      const path = '/' + key + (row ? '/' + encodeURIComponent(row.id) : '');
+      const path = current.savePath || '/' + key + (row ? '/' + encodeURIComponent(row.id) : '');
       if (current.videoFile) {
         const form = new FormData();
         form.append('settings', new Blob([JSON.stringify(body)], { type: 'application/json' }));
@@ -1920,7 +2003,7 @@ byId('editor-form').addEventListener('submit', async (event) => {
         if (current.restoreVideo) form.append('restore', 'true');
         await request(path + '/video', { method: 'POST', body: form });
       } else {
-        await request(path, { method: row ? 'PUT' : 'POST', body });
+        await request(path, { method: row || current.savePath ? 'PUT' : 'POST', body });
       }
     }
     if (key === 'site' && !row) pageState('site').pageKey = sitePage({ kind: read.kind(), key: read.key() });
@@ -1952,7 +2035,7 @@ byId('editor-form').addEventListener('submit', async (event) => {
 });
 
 function mayCloseEditor() {
-  return !editorState?.saving && (!editorState?.dirty || window.confirm(config[editorState.key].singular + '有未保存的修改，确定离开吗？'));
+  return !editorState?.saving && (!editorState?.dirty || window.confirm((editorState.savePath ? 'Agent 设置' : config[editorState.key].singular) + '有未保存的修改，确定离开吗？'));
 }
 
 byId('editor-form').addEventListener('invalid', (event) => {

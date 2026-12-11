@@ -148,3 +148,14 @@ CREATE TABLE IF NOT EXISTS site_image_framing (
 -- The existing introduction row controls the video and its poster.
 INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
 VALUES ('about-intro-video', 'image', 'about-intro', '企业简介 · 介绍视频');
+
+CREATE TABLE IF NOT EXISTS companion_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+    industry_enabled INTEGER NOT NULL CHECK (industry_enabled IN (0, 1)),
+    instructions TEXT NOT NULL DEFAULT '',
+    constraints_text TEXT NOT NULL DEFAULT ''
+);
+
+INSERT OR IGNORE INTO companion_settings(id, enabled, industry_enabled)
+VALUES (1, 1, 1);
