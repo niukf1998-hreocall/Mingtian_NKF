@@ -711,6 +711,7 @@ function wechatSyncPanel() {
   const days = number('wechat-days', 3650);
   const category = node('select', { id: 'wechat-category', required: true });
   const [automatic, automaticLabel] = check('wechat-automatic', '定时检查新文章');
+  const [restore, restoreLabel] = check('wechat-restore', '同步时恢复已删除文章');
   const [purge, purgeLabel] = check('wechat-purge', '删除时间窗口外的公众号同步文章');
   const [publish, publishLabel] = check('wechat-publish', '自动发布无需校对的文章');
   const submit = node('button', { class: 'button primary', type: 'submit', disabled: true }, '保存同步设置');
@@ -718,8 +719,8 @@ function wechatSyncPanel() {
   let snapshot;
   const form = node('form', { class: 'wechat-sync-form' },
     label(days, '同步最近（天）'), label(interval, '检查间隔（分钟）'), label(category, '导入到分类'),
-    node('div', { class: 'wechat-sync-flags' }, automaticLabel, purgeLabel, publishLabel),
-    node('small', {}, '按当前时间向前计算。手动同步存为草稿；排版或素材需核对的文章也会保留为草稿。'),
+    node('div', { class: 'wechat-sync-flags' }, automaticLabel, restoreLabel, purgeLabel, publishLabel),
+    node('small', {}, '仅恢复时间窗口内、微信仍可读取的文章，恢复后存为草稿。手动同步及需要校对的文章也会存为草稿。'),
     node('div', { class: 'wechat-sync-actions' }, submit, feedback));
   const panel = node('section', { class: 'wechat-sync-panel', 'aria-label': '微信公众号同步' },
     node('div', { class: 'wechat-sync-actions' }, immediate, status),
@@ -734,7 +735,7 @@ function wechatSyncPanel() {
     try {
       snapshot = await request('/wechat-news', { method: 'PUT', body: {
         automatic: automatic.checked, purgeExpired: purge.checked, autoPublish: publish.checked,
-        intervalMinutes: Number(interval.value), lookbackDays, category: category.value
+        intervalMinutes: Number(interval.value), lookbackDays, category: category.value, restoreDeleted: restore.checked
       } });
       feedback.textContent = '同步设置已保存。';
       describe(snapshot);
@@ -760,7 +761,7 @@ function wechatSyncPanel() {
     if (state.latest) {
       const result = state.latest;
       parts.push(formatTimestamp(result.finishedAt) + ' 导入 ' + result.imported + ' 篇（草稿 ' + result.drafts
-        + ' 篇），清理 ' + result.removed + ' 篇');
+        + ' 篇），恢复 ' + result.restored + ' 篇，清理 ' + result.removed + ' 篇');
       if (result.message) parts.push(result.message);
     }
     status.textContent = parts.join(' · ');
@@ -792,6 +793,7 @@ function wechatSyncPanel() {
       category.replaceChildren(...selectOptions(categories, state.settings.category));
       automatic.checked = state.settings.automatic;
       purge.checked = state.settings.purgeExpired;
+      restore.checked = state.settings.restoreDeleted;
       publish.checked = state.settings.autoPublish;
       submit.disabled = !Object.keys(categories).length;
       describe(state);
