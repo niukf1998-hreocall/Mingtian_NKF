@@ -713,19 +713,25 @@ function wechatSyncPanel() {
   const [automatic, automaticLabel] = check('wechat-automatic', '定时检查新文章');
   const [restore, restoreLabel] = check('wechat-restore', '同步时恢复已删除文章');
   const [purge, purgeLabel] = check('wechat-purge', '删除时间窗口外的公众号同步文章');
-  const [publish, publishLabel] = check('wechat-publish', '自动发布无需校对的文章');
+  const [publish, publishLabel] = check('wechat-publish', '自动发布无需校对的新文章');
   const submit = node('button', { class: 'button primary', type: 'submit', disabled: true }, '保存同步设置');
   const feedback = node('p', { class: 'wechat-sync-status', role: 'status' });
   let snapshot;
+  let settingsDirty = false;
   const form = node('form', { class: 'wechat-sync-form' },
     label(days, '同步最近（天）'), label(interval, '检查间隔（分钟）'), label(category, '导入到分类'),
     node('div', { class: 'wechat-sync-flags' }, automaticLabel, restoreLabel, purgeLabel, publishLabel),
-    node('small', {}, '仅恢复时间窗口内、微信仍可读取的文章，恢复后存为草稿。手动同步及需要校对的文章也会存为草稿。'),
+    node('small', {}, '自动发布规则适用于手动和定时同步的新文章。恢复的文章、需要校对的文章保留为草稿；已存在的草稿可在文章列表中发布。'),
     node('div', { class: 'wechat-sync-actions' }, submit, feedback));
   const panel = node('section', { class: 'wechat-sync-panel', 'aria-label': '微信公众号同步' },
     node('div', { class: 'wechat-sync-actions' }, immediate, status),
     node('details', {}, node('summary', {}, '同步与保留设置'), form));
 
+  form.addEventListener('input', () => {
+    settingsDirty = true;
+    immediate.disabled = true;
+    feedback.textContent = '请先保存设置，再点击立即同步。';
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const lookbackDays = Number(days.value);
@@ -737,6 +743,7 @@ function wechatSyncPanel() {
         automatic: automatic.checked, purgeExpired: purge.checked, autoPublish: publish.checked,
         intervalMinutes: Number(interval.value), lookbackDays, category: category.value, restoreDeleted: restore.checked
       } });
+      settingsDirty = false;
       feedback.textContent = '同步设置已保存。';
       describe(snapshot);
     } catch (error) {
@@ -747,7 +754,7 @@ function wechatSyncPanel() {
   });
 
   function describe(state) {
-    immediate.disabled = state.running || !state.configured;
+    immediate.disabled = settingsDirty || state.running || !state.configured;
     if (!state.configured) {
       status.textContent = '待配置公众号 AppID 与 AppSecret';
       return;
@@ -760,8 +767,9 @@ function wechatSyncPanel() {
       state.callbackConfigured ? '已配置发布通知' : '发布通知未配置'];
     if (state.latest) {
       const result = state.latest;
-      parts.push(formatTimestamp(result.finishedAt) + ' 导入 ' + result.imported + ' 篇（草稿 ' + result.drafts
-        + ' 篇），恢复 ' + result.restored + ' 篇，清理 ' + result.removed + ' 篇');
+      parts.push(formatTimestamp(result.finishedAt) + ' 导入 ' + result.imported + ' 篇，已发布 '
+        + (result.imported - result.drafts) + ' 篇，草稿 ' + result.drafts + ' 篇（需校对 '
+        + result.needsReview + ' 篇，恢复 ' + result.restored + ' 篇），清理 ' + result.removed + ' 篇');
       if (result.message) parts.push(result.message);
     }
     status.textContent = parts.join(' · ');
@@ -903,7 +911,8 @@ function newsFlag(kind, icon, label) {
 
 function rowCells(key, row) {
   switch (key) {
-    case 'articles':
+    case 'articles': {
+      const review = row.status === 'draft' && row.tags?.includes('同步待核对');
       return [
         cellTitle(row.title, row.slug),
         display(row.categoryName || row.categoryId),
@@ -913,8 +922,10 @@ function rowCells(key, row) {
           row.isFeatured ? newsFlag('featured', '★', '精选') : null,
           row.isRecommended ? newsFlag('recommended', '⌂', '首页推荐') : null,
           row.isPinned ? newsFlag('pinned', '↑', '置顶') : null,
-          !row.isFeatured && !row.isRecommended && !row.isPinned ? '—' : null)
+          review ? newsFlag('featured', '!', '同步待核对') : null,
+          !row.isFeatured && !row.isRecommended && !row.isPinned && !review ? '—' : null)
       ];
+    }
     case 'categories':
       return [cellTitle(row.name, row.id), String(row.sortOrder ?? 0)];
     case 'site':

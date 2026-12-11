@@ -103,7 +103,7 @@ class WechatNewsSync {
         Instant now = Instant.now();
         Settings config = settings();
         if ((config.automatic() || config.purgeExpired()) && !now.isBefore(nextAutomatic)
-                && start(config, config.automatic(), config.purgeExpired(), config.autoPublish())) {
+                && start(config, config.automatic(), config.purgeExpired())) {
             nextAutomatic = now.plus(config.intervalMinutes(), ChronoUnit.MINUTES);
             callbackPending.set(false);
         } else consumeCallback(now);
@@ -113,7 +113,7 @@ class WechatNewsSync {
         if (!api.configured()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "请先在服务器配置公众号凭据");
         }
-        if (!start(settings(), true, false, false)) {
+        if (!start(settings(), true, false)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "同步正在进行，请稍后查看结果");
         }
     }
@@ -127,16 +127,16 @@ class WechatNewsSync {
     private synchronized void consumeCallback(Instant now) {
         if (!callbackPending.get() || now.isBefore(nextCallback) || running.get()) return;
         Settings config = settings();
-        if (start(config, true, false, config.autoPublish())) {
+        if (start(config, true, false)) {
             callbackPending.set(false);
             nextCallback = now.plusSeconds(60);
         }
     }
 
-    private boolean start(Settings config, boolean pull, boolean purge, boolean publish) {
+    private boolean start(Settings config, boolean pull, boolean purge) {
         if (!running.compareAndSet(false, true)) return false;
         try {
-            executor.execute(() -> sync(config, pull, purge, publish));
+            executor.execute(() -> sync(config, pull, purge));
         } catch (RuntimeException ex) {
             running.set(false);
             throw ex;
@@ -144,10 +144,11 @@ class WechatNewsSync {
         return true;
     }
 
-    private void sync(Settings config, boolean pull, boolean purge, boolean publish) {
+    private void sync(Settings config, boolean pull, boolean purge) {
         int imported = 0;
         int drafts = 0;
         int restored = 0;
+        int needsReview = 0;
         int skipped = 0;
         int removed = 0;
         String message = "";
@@ -186,12 +187,13 @@ class WechatNewsSync {
                                 continue;
                             }
                             Outcome result = transactions.execute(tx -> save(source, position, sourceTime, date, target,
-                                prepared, publish, config.restoreDeleted()));
+                                prepared, config.autoPublish(), config.restoreDeleted()));
                             if (result == Outcome.SKIPPED) skipped++;
                             else {
                                 imported++;
                                 if (result != Outcome.PUBLISHED) drafts++;
-                                if (result == Outcome.RESTORED) restored++;
+                                if (result == Outcome.RESTORED || result == Outcome.RESTORED_FOR_REVIEW) restored++;
+                                if (result == Outcome.REVIEW || result == Outcome.RESTORED_FOR_REVIEW) needsReview++;
                             }
                         }
                     }
@@ -209,7 +211,7 @@ class WechatNewsSync {
         } catch (RuntimeException ex) {
             message = "处理公众号数据失败，请检查配置后重试";
         } finally {
-            latest = new Result(Instant.now().toString(), imported, drafts, restored, skipped, removed, message);
+            latest = new Result(Instant.now().toString(), imported, drafts, restored, needsReview, skipped, removed, message);
             running.set(false);
         }
     }
@@ -332,7 +334,8 @@ class WechatNewsSync {
             WHERE wechat_news_imports.cms_article_id IS NULL AND ?
             """, api.accountId(), source, position, id, sourceTime, restoreDeleted);
         if (linked != 1) throw new IllegalStateException("同步记录已关联其他文章");
-        if (state == ImportState.DELETED) return Outcome.RESTORED;
+        if (state == ImportState.DELETED) return review ? Outcome.RESTORED_FOR_REVIEW : Outcome.RESTORED;
+        if (review) return Outcome.REVIEW;
         return "published".equals(status) ? Outcome.PUBLISHED : Outcome.DRAFT;
     }
 
@@ -349,10 +352,10 @@ class WechatNewsSync {
         }
     }
 
-    private enum Outcome { SKIPPED, DRAFT, RESTORED, PUBLISHED }
+    private enum Outcome { SKIPPED, DRAFT, REVIEW, RESTORED, RESTORED_FOR_REVIEW, PUBLISHED }
     private record Prepared(String title, String summary, String original, String cover, Element body,
                             Map<String, WechatNewsApi.Download> images, boolean review) {}
-    record Result(String finishedAt, int imported, int drafts, int restored, int skipped, int removed, String message) {}
+    record Result(String finishedAt, int imported, int drafts, int restored, int needsReview, int skipped, int removed, String message) {}
     record Settings(boolean automatic, int intervalMinutes, int lookbackDays, boolean purgeExpired,
                     boolean autoPublish, String category, boolean restoreDeleted) {}
     record Status(boolean configured, boolean callbackConfigured, boolean running, Settings settings, Result latest) {}
