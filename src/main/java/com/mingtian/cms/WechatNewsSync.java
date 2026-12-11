@@ -6,10 +6,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -29,7 +29,8 @@ class WechatNewsSync {
     private static final ZoneId SITE_ZONE = ZoneId.of("Asia/Shanghai");
     private static final int PAGE_SIZE = 10;
     private static final int PAGE_LIMIT = 50;
-    private static final Set<String> BLOCKS = Set.of("p", "section", "div", "ul", "ol", "table", "h2", "h3", "blockquote", "figure");
+    private static final String BLOCK_SELECTOR = "p,section,div,ul,ol,table,h1,h2,h3,h4,h5,h6,blockquote,figure";
+    private static final String COVER_MATERIAL = "wechat-cover-material";
     private static final Pattern BOLD = Pattern.compile("(?:^|;)\\s*font-weight\\s*:\\s*(?:bold|[6-9]00)(?![a-z0-9])", Pattern.CASE_INSENSITIVE);
     private static final Pattern LARGE = Pattern.compile("(?:^|;)\\s*font-size\\s*:\\s*(?:2[0-9]|[3-9][0-9])px", Pattern.CASE_INSENSITIVE);
     private static final String IMPORTED_ARTICLE = """
@@ -103,7 +104,7 @@ class WechatNewsSync {
         Instant now = Instant.now();
         Settings config = settings();
         if ((config.automatic() || config.purgeExpired()) && !now.isBefore(nextAutomatic)
-                && start(config, config.automatic(), config.purgeExpired(), config.autoPublish())) {
+                && start(config, config.automatic(), config.purgeExpired())) {
             nextAutomatic = now.plus(config.intervalMinutes(), ChronoUnit.MINUTES);
             callbackPending.set(false);
         } else consumeCallback(now);
@@ -113,7 +114,7 @@ class WechatNewsSync {
         if (!api.configured()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "请先在服务器配置公众号凭据");
         }
-        if (!start(settings(), true, false, false)) {
+        if (!start(settings(), true, false)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "同步正在进行，请稍后查看结果");
         }
     }
@@ -127,16 +128,16 @@ class WechatNewsSync {
     private synchronized void consumeCallback(Instant now) {
         if (!callbackPending.get() || now.isBefore(nextCallback) || running.get()) return;
         Settings config = settings();
-        if (start(config, true, false, config.autoPublish())) {
+        if (start(config, true, false)) {
             callbackPending.set(false);
             nextCallback = now.plusSeconds(60);
         }
     }
 
-    private boolean start(Settings config, boolean pull, boolean purge, boolean publish) {
+    private boolean start(Settings config, boolean pull, boolean purge) {
         if (!running.compareAndSet(false, true)) return false;
         try {
-            executor.execute(() -> sync(config, pull, purge, publish));
+            executor.execute(() -> sync(config, pull, purge));
         } catch (RuntimeException ex) {
             running.set(false);
             throw ex;
@@ -144,10 +145,11 @@ class WechatNewsSync {
         return true;
     }
 
-    private void sync(Settings config, boolean pull, boolean purge, boolean publish) {
+    private void sync(Settings config, boolean pull, boolean purge) {
         int imported = 0;
         int drafts = 0;
         int restored = 0;
+        int needsReview = 0;
         int skipped = 0;
         int removed = 0;
         String message = "";
@@ -186,12 +188,13 @@ class WechatNewsSync {
                                 continue;
                             }
                             Outcome result = transactions.execute(tx -> save(source, position, sourceTime, date, target,
-                                prepared, publish, config.restoreDeleted()));
+                                prepared, config.autoPublish(), config.restoreDeleted()));
                             if (result == Outcome.SKIPPED) skipped++;
                             else {
                                 imported++;
                                 if (result != Outcome.PUBLISHED) drafts++;
-                                if (result == Outcome.RESTORED) restored++;
+                                if (result == Outcome.RESTORED || result == Outcome.RESTORED_FOR_REVIEW) restored++;
+                                if (result == Outcome.REVIEW || result == Outcome.RESTORED_FOR_REVIEW) needsReview++;
                             }
                         }
                     }
@@ -209,7 +212,7 @@ class WechatNewsSync {
         } catch (RuntimeException ex) {
             message = "处理公众号数据失败，请检查配置后重试";
         } finally {
-            latest = new Result(Instant.now().toString(), imported, drafts, restored, skipped, removed, message);
+            latest = new Result(Instant.now().toString(), imported, drafts, restored, needsReview, skipped, removed, message);
             running.set(false);
         }
     }
@@ -245,23 +248,15 @@ class WechatNewsSync {
             element.remove();
             review = true;
         }
-        for (Element block : body.select("section, div, h1, h4, h5, h6")) {
-            if (block.tagName().startsWith("h")) block.tagName("h2");
-            else if (block.children().stream().noneMatch(child -> BLOCKS.contains(child.tagName()))) {
-                block.tagName(LARGE.matcher(block.attr("style")).find() && block.text().length() <= 80 ? "h2" : "p");
-            }
-        }
-        for (Element span : body.select("span[style]")) {
-            if (BOLD.matcher(span.attr("style")).find()) span.tagName("strong");
-        }
+        normalizeLayout(body);
         var images = new LinkedHashMap<String, WechatNewsApi.Download>();
-        String cover = item.path("thumb_url").asText("");
-        if (!cover.isBlank()) review |= !download(images, cover);
+        String cover = prepareCover(item, images);
         for (Element image : body.select("img")) {
             String src = image.attr("data-src").strip();
             if (src.isEmpty()) src = image.attr("src").strip();
-            if (download(images, src)) image.attr("src", src);
-            else {
+            if (download(images, src)) {
+                image.attr("src", src);
+            } else {
                 image.remove();
                 review = true;
             }
@@ -273,6 +268,51 @@ class WechatNewsSync {
             else link.attr("href", href);
         });
         return new Prepared(title, summary, original, cover, body, images, review);
+    }
+
+    private static void normalizeLayout(Element body) {
+        // Work from the innermost WeChat wrappers outward, so actual block boundaries survive.
+        var wrappers = new ArrayList<>(body.select("section, div"));
+        for (int index = wrappers.size() - 1; index >= 0; index--) {
+            Element block = wrappers.get(index);
+            boolean hasBlocks = block.children().stream().anyMatch(child -> child.is(BLOCK_SELECTOR)
+                || child.selectFirst(BLOCK_SELECTOR) != null);
+            if (hasBlocks) {
+                block.unwrap();
+                continue;
+            }
+            boolean largeText = LARGE.matcher(block.attr("style")).find() || block.select("span[style]").stream()
+                .anyMatch(span -> LARGE.matcher(span.attr("style")).find() && span.text().equals(block.text()));
+            block.tagName(largeText && !block.text().isBlank() && block.text().length() <= 80
+                && block.selectFirst("img") == null ? "h2" : "p");
+        }
+        body.select("h1, h4, h5, h6").forEach(heading -> heading.tagName("h2"));
+        for (Element span : body.select("span[style]")) {
+            if (BOLD.matcher(span.attr("style")).find()) span.tagName("strong");
+        }
+        for (Element paragraph : body.select("p")) {
+            if (!paragraph.text().isBlank()) continue;
+            int imageCount = paragraph.select("img").size();
+            if (imageCount == 0) paragraph.remove();
+            else if (imageCount == 1 && paragraph.closest("figure, td, th") == null) paragraph.tagName("figure");
+        }
+    }
+
+    private String prepareCover(JsonNode item, Map<String, WechatNewsApi.Download> images) {
+        for (String key : List.of("thumb_url", "cover_url")) {
+            String url = item.path(key).asText("").strip();
+            if (download(images, url)) return url;
+        }
+        String mediaId = item.path("thumb_media_id").asText("");
+        if (mediaId.isBlank()) return "";
+        try {
+            var material = api.downloadCoverMaterial(mediaId);
+            images.put(COVER_MATERIAL, material);
+            return COVER_MATERIAL;
+        } catch (IOException ignored) {
+            // Some accounts cannot read permanent media. Suitable body images are the fallback.
+            return "";
+        }
     }
 
     private boolean download(Map<String, WechatNewsApi.Download> images, String src) {
@@ -291,21 +331,35 @@ class WechatNewsSync {
                          Prepared prepared, boolean allowPublish, boolean restoreDeleted) {
         ImportState state = importState(source, position);
         if (!state.canImport(restoreDeleted)) return Outcome.SKIPPED;
-        var local = new LinkedHashMap<String, String>();
+        var local = new LinkedHashMap<String, MediaController.ImportedImage>();
         for (var image : prepared.images().entrySet()) {
             try {
-                local.put(image.getKey(), media.saveImportedImage(image.getValue().bytes(), image.getValue().type()).url());
+                local.put(image.getKey(), media.saveImportedImage(image.getValue().bytes(), image.getValue().type()));
             } catch (ResponseStatusException ex) {
-                // Invalid images are left out and the article is sent for review.
+                // Missing body images are flagged for review below.
             }
         }
         Element body = prepared.body();
+        var preferred = local.get(prepared.cover());
+        MediaController.ImportedImage fallback = null;
+        boolean review = prepared.review();
         for (Element image : body.select("img")) {
-            String url = local.get(image.attr("src"));
-            if (url == null) image.remove();
-            else image.attr("src", url);
+            var asset = local.get(image.attr("src"));
+            if (asset == null) {
+                image.remove();
+                review = true;
+                continue;
+            }
+            image.attr("src", asset.url());
+            // Prefer landscape editorial photos over icons, QR codes and very tall infographics.
+            if (fallback == null && asset.width() >= 480 && asset.height() >= 240
+                && asset.width() >= asset.height() * 1.15 && asset.width() <= asset.height() * 3) {
+                fallback = asset;
+            }
         }
-        boolean review = prepared.review() || local.size() != prepared.images().size();
+        String cover = preferred != null ? preferred.url() : fallback != null ? fallback.url() : "";
+        body.select("figure").stream().filter(figure -> figure.selectFirst("img") == null && figure.text().isBlank())
+            .forEach(Element::remove);
         if (body.html().length() > 98_000) {
             body.empty().appendElement("p").text(prepared.summary());
             review = true;
@@ -323,7 +377,7 @@ class WechatNewsSync {
         String status = state == ImportState.NEW && allowPublish && !review ? "published" : "draft";
         store.saveArticle(new ContentStore.Article(id, "wechat-" + id, prepared.title(), prepared.summary(),
             ContentController.cleanArticleBody(output.html(), db), target.id(), target.name(), review ? List.of("微信公众号", "同步待核对") : List.of("微信公众号"),
-            local.getOrDefault(prepared.cover(), ""), prepared.title(), status, date.toString(), false, false, false), true);
+            cover, prepared.title(), status, date.toString(), false, false, false), true);
         int linked = db.update("""
             INSERT INTO wechat_news_imports(account_id, source_article_id, item_position, cms_article_id, source_time)
             VALUES (?,?,?,?,?)
@@ -332,7 +386,8 @@ class WechatNewsSync {
             WHERE wechat_news_imports.cms_article_id IS NULL AND ?
             """, api.accountId(), source, position, id, sourceTime, restoreDeleted);
         if (linked != 1) throw new IllegalStateException("同步记录已关联其他文章");
-        if (state == ImportState.DELETED) return Outcome.RESTORED;
+        if (state == ImportState.DELETED) return review ? Outcome.RESTORED_FOR_REVIEW : Outcome.RESTORED;
+        if (review) return Outcome.REVIEW;
         return "published".equals(status) ? Outcome.PUBLISHED : Outcome.DRAFT;
     }
 
@@ -349,10 +404,10 @@ class WechatNewsSync {
         }
     }
 
-    private enum Outcome { SKIPPED, DRAFT, RESTORED, PUBLISHED }
+    private enum Outcome { SKIPPED, DRAFT, REVIEW, RESTORED, RESTORED_FOR_REVIEW, PUBLISHED }
     private record Prepared(String title, String summary, String original, String cover, Element body,
                             Map<String, WechatNewsApi.Download> images, boolean review) {}
-    record Result(String finishedAt, int imported, int drafts, int restored, int skipped, int removed, String message) {}
+    record Result(String finishedAt, int imported, int drafts, int restored, int needsReview, int skipped, int removed, String message) {}
     record Settings(boolean automatic, int intervalMinutes, int lookbackDays, boolean purgeExpired,
                     boolean autoPublish, String category, boolean restoreDeleted) {}
     record Status(boolean configured, boolean callbackConfigured, boolean running, Settings settings, Result latest) {}

@@ -69,6 +69,8 @@
         if (!src) return null;
         element.setAttribute("src", src);
         element.setAttribute("alt", node.getAttribute("alt") || "");
+        element.loading = "lazy";
+        element.decoding = "async";
       }
       node.childNodes.forEach((child) => {
         const clean = cleanNode(child);
@@ -81,7 +83,7 @@
       const clean = cleanNode(child);
       if (clean) output.append(clean);
     });
-    return output.innerHTML;
+    return output;
   }
 
   function setMeta(article) {
@@ -110,7 +112,8 @@
     if (!src) {
       return `<span class="nw-placeholder"><img src="assets/mascot/mingming-front.png" alt="鸣添新闻封面占位"></span>`;
     }
-    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(article.coverAlt || article.title)}">`;
+    const fit = article.slug.startsWith("wechat-") ? ' class="nw-wechat-cover"' : "";
+    return `<img${fit} src="${escapeHtml(src)}" alt="${escapeHtml(article.coverAlt || article.title)}" loading="lazy" decoding="async">`;
   }
 
   function renderUnavailable(message) {
@@ -126,12 +129,24 @@
 
   function renderArticle(article) {
     setMeta(article);
+    const wechat = article.slug.startsWith("wechat-");
     articleRoot.classList.toggle("nw-article--industry-insight", article.slug === "laying-hen-industry-challenges");
+    articleRoot.classList.toggle("nw-article--wechat", wechat);
+    const body = sanitize(article.content || "");
+    const coverSrc = wechat ? window.MingtianPortal.imageUrl(article.coverImage) : "";
+    const showCover = coverSrc && ![...body.querySelectorAll("img")].some((image) => image.getAttribute("src") === coverSrc);
+    for (const table of wechat ? body.querySelectorAll("table") : []) {
+      table.tabIndex = 0;
+      table.setAttribute("aria-label", "文章表格，可横向滚动");
+    }
     articleRoot.innerHTML = `<header class="nw-article-head">
       <p class="nw-meta"><span>${escapeHtml(article.categoryName)}</span><time datetime="${escapeHtml(article.publishedAt)}">${escapeHtml(article.publishedAt)}</time></p>
       <h1>${escapeHtml(article.title)}</h1>
     </header>
-    <div class="nw-rich">${sanitize(article.content || "")}</div>
+    ${showCover ? `<figure class="nw-wechat-hero">
+      <img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(article.coverAlt || article.title)}" decoding="async">
+    </figure>` : ""}
+    <div class="nw-rich">${body.innerHTML}</div>
     <p class="nw-return"><a class="nw-back" href="${backUrl()}">返回公司动态</a></p>`;
   }
 

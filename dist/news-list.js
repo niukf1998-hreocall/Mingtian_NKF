@@ -45,7 +45,8 @@
     if (!src) {
       return `<span class="nw-placeholder"><img src="assets/mascot/mingming-front.png" alt="鸣添新闻封面占位"></span>`;
     }
-    return `<img src="${escapeAttr(src)}" alt="${escapeAttr(article.coverAlt || article.title)}">`;
+    const fit = article.slug.startsWith("wechat-") ? ' class="nw-wechat-cover"' : "";
+    return `<img${fit} src="${escapeAttr(src)}" alt="${escapeAttr(article.coverAlt || article.title)}" loading="lazy" decoding="async">`;
   }
 
   function escapeAttr(value) {

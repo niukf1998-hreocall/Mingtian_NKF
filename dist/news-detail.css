@@ -290,3 +290,50 @@
   color: var(--muted);
   font-size: 14px;
 }
+
+/* Layout for articles imported from WeChat. */
+.news-detail-page .nw-article--wechat .nw-rich,
+.news-detail-page .nw-wechat-hero {
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+.news-detail-page .nw-wechat-hero {
+  display: grid;
+  place-items: center;
+  margin-block: clamp(16px, 4vw, 32px) 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f0f5fb;
+}
+.news-detail-page .nw-wechat-hero img {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+}
+.news-detail-page .nw-article--wechat .nw-rich {
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.news-detail-page .nw-article--wechat .nw-rich > :is(p, ul, ol) + :is(p, ul, ol, blockquote) {
+  margin-top: 1em;
+}
+.news-detail-page .nw-article--wechat .nw-rich > :is(h2, h3) {
+  margin: 1.55em 0 0.5em;
+  font-size: clamp(21px, 4vw, 28px);
+}
+.news-detail-page .nw-article--wechat .nw-rich figure {
+  margin-block: 1.5em;
+}
+.news-detail-page .nw-article--wechat .nw-rich img {
+  margin-inline: auto;
+}
+.news-detail-page .nw-article--wechat .nw-rich :is(th, td) {
+  min-width: 6em;
+  max-width: 20em;
+  white-space: normal;
+}
+.news-detail-page .nw-cover .nw-wechat-cover {
+  object-fit: contain;
+  background: #f0f5fb;
+}
