@@ -180,3 +180,12 @@ WHERE id = 'seed-recruitment' AND question = '如何查看招聘职位？'
 
 INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
 VALUES ('wechat-official-qr', 'contact', 'wechat-official-qr', '微信公众号二维码');
+
+-- Preserve saved filing numbers and visibility on subsequent starts.
+INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
+VALUES ('footer-icp', 'contact', 'footer-icp', 'ICP备案号'),
+       ('footer-police', 'contact', 'footer-police', '公安联网备案号');
+
+INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
+VALUES ('website-privacy', 'contact', 'website-privacy', '官网页脚隐私政策'),
+       ('companion-privacy', 'contact', 'companion-privacy', '智能伙伴隐私政策');
