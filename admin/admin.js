@@ -38,6 +38,8 @@ const SITE_PAGES = {
   join: '加入我们',
   contact: '联系我们',
   shared: '全站导航与入口',
+  footer: '页脚备案',
+  privacy: '隐私政策',
   archive: '模板隐藏区'
 };
 const ABOUT_VIDEO_DEFAULT = '/assets/about/intro-video.mp4';
@@ -53,7 +55,16 @@ const ARCHIVED_IMAGE = /^(home-(ai-panel|warehouse-panel|eco-.+|story-photo))$/;
 const TEXT_ONLY = new Set(['home-services-copy', 'about-platform-copy', 'about-industry-copy']);
 
 
+const FILINGS = {
+  'footer-icp': 'ICP备案号',
+  'footer-police': '公安联网备案号'
+};
+
+const POLICIES = new Set(['website-privacy', 'companion-privacy', 'inquiry-privacy']);
+
 function sitePage(row) {
+  if (row.kind === 'contact' && POLICIES.has(row.key)) return 'privacy';
+  if (row.kind === 'contact' && Object.hasOwn(FILINGS, row.key)) return 'footer';
   if (row.kind === 'nav' || row.key.startsWith('app-') || row.key === 'wechat-official-qr') return 'shared';
   if (row.kind === 'image' && ARCHIVED_IMAGE.test(row.key)) return 'archive';
   if (row.kind === 'banner' || row.kind === 'section') return 'home';
@@ -66,7 +77,7 @@ function sitePage(row) {
 }
 
 function siteRoute(page) {
-  return page === 'home' || page === 'shared' ? '/' : '/' + page + '.html';
+  return ['home', 'shared', 'footer', 'privacy'].includes(page) ? '/' : '/' + page + '.html';
 }
 
 function previewLink(path, label) {
@@ -78,6 +89,7 @@ function previewPath(key, row) {
   if (key === 'categories') return '/news.html?' + new URLSearchParams({ category: row.id, cmsPreview: 'category' }) + '#latest-news';
   if (key !== 'site' || sitePage(row) === 'archive') return '';
   let path = siteRoute(sitePage(row));
+  if (row.key === 'inquiry-privacy') path = '/contact.html#privacy-policy';
   if (Object.hasOwn(RECRUITMENT_CONTACTS, row.key)) path = '/join.html#recruitment';
   const [page, fragment] = path.split('#');
   return page + '?cmsPreview=' + encodeURIComponent(row.kind + ':' + row.key) + (fragment ? '#' + fragment : '');
@@ -553,6 +565,8 @@ async function renderSiteList() {
         node('strong', {}, SITE_PAGES[state.pageKey]),
         node('span', {}, state.pageKey === 'archive'
           ? '这些旧区块由官网模板隐藏，编辑后不会显示在现行页面。'
+          : state.pageKey === 'privacy'
+            ? '分别管理官网页脚、合作表单和智能伙伴的隐私政策。点击每项的「前台」按钮查看对应位置。'
           : state.pageKey === 'join'
             ? '可分别设置招聘二维码、邮箱和手机号。保存后，仅已启用且有内容的方式会显示在官网。'
             : '编辑对应的位置。保存后可在前台定位，也可保留预览标签页查看后续修改。'),
@@ -932,7 +946,7 @@ function rowCells(key, row) {
       return [
         cellTitle(isAboutVideo(row) ? '企业简介 · 介绍视频' : row.key === 'home-hero' ? '首页 · 首屏轮播背景' : row.title || row.key,
           row.key === 'home-hero' ? row.title : row.key === row.title ? '' : row.key),
-        isAboutVideo(row) ? '视频' : display(SITE_KIND[row.kind]),
+        ['privacy', 'footer'].includes(sitePage(row)) ? SITE_PAGES[sitePage(row)] : isAboutVideo(row) ? '视频' : display(SITE_KIND[row.kind]),
         isAboutVideo(row) ? '编辑时可预览视频' : thumbnail(row.imageUrl) || display(row.text || row.href || row.subtitle || row.title),
         sitePage(row) === 'archive' ? '模板隐藏' : badge(row.enabled ? 'enabled' : 'disabled')
       ];
@@ -1079,14 +1093,27 @@ function siteEditorFields(row, newKind) {
     'recruitment-qr': ['imageUrl', 'enabled'],
     'wechat-official-qr': ['imageUrl', 'enabled'],
     'recruitment-notice': ['text', 'enabled'],
-    'inquiry-privacy': ['text', 'href', 'enabled'],
     'app-ios': ['imageUrl', 'href', 'enabled'],
     'app-android': ['imageUrl', 'href', 'enabled']
   };
   const contactValueLabels = {
-    ...RECRUITMENT_CONTACTS, 'recruitment-notice': '招聘提示', 'inquiry-privacy': '数据使用说明'
+    ...RECRUITMENT_CONTACTS, 'recruitment-notice': '招聘提示'
   };
   const download = key === 'app-ios' || key === 'app-android';
+  if (kind === 'contact' && POLICIES.has(key)) {
+    return [
+      field('text', '隐私政策正文', 'textarea', { max: 8000, wide: true, hint: '支持分段换行，最多 8000 字。' }),
+      field('href', '完整隐私政策链接（可选）', 'text', { max: 1000, wide: true, hint: '填写 HTTPS 地址或以 / 开头的站内路径。' }),
+      field('enabled', '启用自定义政策', 'checkbox')
+    ];
+  }
+  if (kind === 'contact' && Object.hasOwn(FILINGS, key)) {
+    return [
+      field('text', FILINGS[key], 'text', { max: 80, wide: true,
+        hint: '填写完整备案号（含地区前缀）。留空或关闭后，全站页脚将隐藏此项。' }),
+      field('enabled', '在官网启用', 'checkbox')
+    ];
+  }
   const names = [...(row ? [] : ['kind', 'key']), ...(contactFields[key] || allowed[kind])];
   return SITE_FIELDS.filter(({ name }) => names.includes(name)).map((input) => {
     if (input.name === 'key' || input.name === 'kind') {
@@ -1108,7 +1135,6 @@ function siteEditorFields(row, newKind) {
     if (input.name === 'imageUrl' && isAboutVideo(row)) return { ...input, label: '视频封面', emptyLabel: '清除自定义封面' };
     if (download && input.name === 'href') return { ...input, label: '下载链接', hint: '填写 App Store 或官方 HTTPS 下载地址。' };
     if (download && input.name === 'imageUrl') return { ...input, label: '下载二维码' };
-    if (input.name === 'href' && key === 'inquiry-privacy') return { ...input, label: '完整隐私政策链接' };
     if (input.name === 'enabled') return { ...input, label: '在官网启用' };
     if (input.name === 'title') {
       if (kind === 'banner') return { ...input, label: '主标题', required: true };
@@ -1574,6 +1600,8 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
     if (key === 'site') {
       const page = row ? sitePage(row) : newSiteKind === 'banner' ? 'home' : 'shared';
       const notice = page === 'archive' ? '此位置属于已隐藏的旧模板，官网当前不会显示。'
+        : row?.key === 'inquiry-privacy' ? '正文留空或停用时，合作表单保留默认数据告知和必选同意框。'
+        : page === 'privacy' ? '填写正文或链接后显示入口。两项均留空或停用时隐藏入口。'
         : row?.kind === 'section' ? '开启后展示已发布且标记为首页推荐的新闻。'
         : row?.kind === 'banner' ? '启用后加入轮播，数字越小越先展示。全部停用时首屏使用纯色背景。吉祥物由「首页 · 首屏吉祥物」单独控制。'
         : editingVideo ? '视频、封面和显示状态会一起保存。停用后，官网隐藏播放器。'

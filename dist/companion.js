@@ -23,6 +23,9 @@
   document.body.append(controls);
 
   api.site.then((rows) => {
+    const policy = rows.find((row) => row.kind === 'contact' && row.key === 'companion-privacy');
+    api.addPolicy(greeting.querySelector('p'), policy);
+    if (new URLSearchParams(location.search).get('cmsPreview') === 'contact:companion-privacy') launch.click();
     const setting = rows.find((row) => row.kind === 'contact' && row.key === 'wechat-official-qr');
     const url = setting?.enabled ? api.imageUrl(setting.imageUrl) : '';
     if (!url) return;

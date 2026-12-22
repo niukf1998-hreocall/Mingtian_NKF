@@ -81,22 +81,26 @@
   }
 
   function showPrivacyPolicy(emailNotifications) {
-    disclosure.textContent = "您提交的姓名、手机号码、地区及合作需求仅用于处理此次合作意向，授权人员可查看。";
+    const fallback = "您提交的姓名、手机号码、地区及合作需求仅用于处理此次合作意向，授权人员可查看。";
     api.site.then(function (rows) {
       var row = rows.find(function (item) {
         return item.kind === "contact" && item.key === "inquiry-privacy" && item.enabled;
       });
-      if (row?.text) disclosure.textContent = row.text;
+      disclosure.textContent = row?.text || fallback;
       if (emailNotifications) disclosure.append(" 提交信息会通过邮件发送给授权的业务人员。");
       var href = api.linkUrl(row?.href);
       if (href) {
         var link = document.createElement("a");
         link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
         link.textContent = "查看完整隐私政策";
         disclosure.append(" ", link);
       }
     });
   }
+
+  showPrivacyPolicy(false);
 
   async function loadSettings() {
     settingsRetry.hidden = true;

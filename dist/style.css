@@ -945,7 +945,7 @@ p {
 }
 /* footer */
 .footer {
-  padding: 74px 0 22px;
+  padding: 74px 0 0;
   background: #fff;
   border-top: 1px solid #e1ebf3;
 }
@@ -980,16 +980,70 @@ p {
   color: var(--blue);
 }
 .footer-legal {
-  border-top: 1px solid #ebf0f4;
   margin-top: 62px;
-  padding-top: 23px;
-  font-size: 11px;
-  line-height: 2;
-  color: #98a5b4;
+  padding: 16px 120px;
+  border-top: 1px solid var(--stroke);
+  background: #fff;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
   display: flex;
-  gap: 20px;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   flex-wrap: wrap;
+  gap: 4px 14px;
+  overflow-wrap: anywhere;
+}
+.footer-legal a, .policy-trigger {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.footer-legal a:hover, .policy-trigger:hover {
+  color: var(--action);
+  text-decoration: underline;
+}
+.policy-dialog {
+  width: min(640px, 92vw);
+  max-height: 82dvh;
+  padding: 0 24px 24px;
+  border: none;
+  border-radius: 16px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.policy-dialog::backdrop { background: #071b3566; }
+.policy-dialog h2 {
+  position: sticky;
+  top: 0;
+  background: white;
+  padding: 18px 0;
+  margin: 0;
+  font-size: 19px;
+}
+.policy-dialog button {
+  float: right;
+  background: none;
+  border: none;
+  color: var(--action);
+  cursor: pointer;
+  font-size: 14px;
+}
+.policy-dialog p, #privacy-policy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.policy-dialog a, .companion-greeting .policy-trigger, #privacy-policy a {
+  color: var(--action);
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .footer-legal {
+    flex-direction: column;
+    padding-inline: 72px;
+    font-size: 12px;
+  }
 }
 /* page templates */
 .subpage-hero {

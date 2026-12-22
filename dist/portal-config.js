@@ -80,7 +80,7 @@
   const site = request("/site")
     .then((rows) => Array.isArray(rows) ? rows : [])
     .catch(() => []);
-  window.MingtianPortal = { request, imageUrl, linkUrl, site, applyFraming };
+  window.MingtianPortal = { request, imageUrl, linkUrl, site, applyFraming, addPolicy };
 
   function applyNavigation(rows) {
     if (!rows.length) return;
@@ -337,6 +337,65 @@
     updateEmpty();
   }
 
+  function addPolicy(container, row) {
+    if (!container || !row?.enabled) return;
+    const text = row.text?.trim();
+    const href = linkUrl(row.href);
+    if (!text && !href) return;
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "policy-trigger";
+    trigger.textContent = "隐私政策";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    container.append(trigger);
+    trigger.addEventListener("click", () => {
+      const dialog = document.createElement("dialog");
+      dialog.className = "policy-dialog";
+      dialog.setAttribute("aria-label", row.title);
+      const heading = document.createElement("h2");
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "关闭";
+      close.onclick = () => dialog.close();
+      heading.append(close, row.title);
+      dialog.append(heading);
+      if (text) {
+        const body = document.createElement("p");
+        body.textContent = text;
+        dialog.append(body);
+      }
+      if (href) {
+        const link = document.createElement("a");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "查看完整隐私政策 ↗";
+        dialog.append(link);
+      }
+      dialog.addEventListener("close", () => dialog.remove(), { once: true });
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  function applyFilings(entries) {
+    const footer = document.querySelector(".footer-legal");
+    if (!footer) return;
+    for (const key of ["footer-icp", "footer-police"]) {
+      const row = entries.get("contact:" + key);
+      const number = row?.text?.trim();
+      if (!row?.enabled || !number) continue;
+      const link = document.createElement("a");
+      link.textContent = number;
+      link.href = key === "footer-icp"
+        ? "https://beian.miit.gov.cn/"
+        : "https://beian.mps.gov.cn/#/query/webSearch?code=" + number.replace(/\D/g, "");
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      footer.append(link);
+    }
+  }
+
   function showPreview(rows) {
     if (!preview) return;
     const [kind, key] = preview.split(":");
@@ -365,7 +424,7 @@
       image: '[data-cms-video="' + selectorKey + '"], [data-cms-image="' + selectorKey + '"], [data-cms-background="' + selectorKey + '"], [data-scene-panel="' + CSS.escape(key.slice("home-app-".length)) + '"] .da-frame',
       text: '[data-cms-copy="' + selectorKey + '"]',
       section: "#updates",
-      contact: key.startsWith("app-") ? ".header-action.app-download-open" : key === "inquiry-privacy" ? "#privacy-policy" : key === "business-contact" ? "[data-business-contact]" : '[data-recruitment-contact="' + selectorKey + '"]'
+      contact: key.startsWith("footer-") || key === "website-privacy" ? ".footer-legal" : key.startsWith("app-") ? ".header-action.app-download-open" : key === "inquiry-privacy" ? "#privacy-policy" : key === "business-contact" ? "[data-business-contact]" : '[data-recruitment-contact="' + selectorKey + '"]'
     };
     const target = [...document.querySelectorAll(targets[kind])].find((item) => item.getClientRects().length);
     if (target) {
@@ -397,6 +456,8 @@
     const recommended = applyHomeNews(entries.get("section:home-updates"));
     applyBusinessContact(entries.get("contact:business-contact"));
     applyRecruitmentContacts(entries);
+    applyFilings(entries);
+    addPolicy(document.querySelector(".footer-legal"), entries.get("contact:website-privacy"));
     if (preview === "section:home-updates") recommended.then(() => showPreview(rows));
     else showPreview(rows);
   });
