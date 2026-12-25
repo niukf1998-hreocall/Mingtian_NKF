@@ -1,0 +1,76 @@
+name: Deploy production website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B clean verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website-jar
+          path: target/mingtian-cms-1.0.0.jar
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    env:
+      DEPLOY_TARGET: ${{ secrets.PRODUCTION_SSH_TARGET }}
+      DEPLOY_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+      KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+      LIVE_JAR: ${{ vars.PRODUCTION_JAR_PATH }}
+      SYSTEMD_UNIT: ${{ vars.PRODUCTION_SYSTEMD_UNIT }}
+      HEALTH_URL: ${{ vars.PRODUCTION_HEALTH_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: website-jar
+          path: artifact
+      - name: Deploy and verify
+        shell: bash
+        run: |
+          : "${DEPLOY_TARGET:?Set PRODUCTION_SSH_TARGET}" "${DEPLOY_KEY:?Set PRODUCTION_SSH_KEY}"
+          : "${KNOWN_HOSTS:?Set PRODUCTION_KNOWN_HOSTS}" "${LIVE_JAR:?Set PRODUCTION_JAR_PATH}"
+          : "${SYSTEMD_UNIT:?Set PRODUCTION_SYSTEMD_UNIT}" "${HEALTH_URL:?Set PRODUCTION_HEALTH_URL}"
+          [[ "$DEPLOY_TARGET" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$ ]]
+          umask 077
+          keydir=$(mktemp -d)
+          trap 'rm -rf -- "$keydir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" >"$keydir/key"
+          printf '%s\n' "$KNOWN_HOSTS" >"$keydir/known_hosts"
+          ssh_options=(-i "$keydir/key" -o IdentitiesOnly=yes -o BatchMode=yes
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$keydir/known_hosts")
+          remote_dir=$(ssh "${ssh_options[@]}" "$DEPLOY_TARGET" 'mktemp -d /tmp/mingtian-deploy.XXXXXXXX')
+          [[ "$remote_dir" =~ ^/tmp/mingtian-deploy\.[a-zA-Z0-9]+$ ]]
+          cleanup() {
+            ssh "${ssh_options[@]}" "$DEPLOY_TARGET" "rm -rf -- '$remote_dir'" || true
+            rm -rf -- "$keydir"
+          }
+          trap cleanup EXIT
+          scp "${ssh_options[@]}" artifact/mingtian-cms-1.0.0.jar scripts/deploy-production.sh "$DEPLOY_TARGET:$remote_dir/"
+          # Quote arguments for the remote Bash process.
+          printf -v remote_args '%q ' "$remote_dir/deploy-production.sh" "$remote_dir/mingtian-cms-1.0.0.jar" "$LIVE_JAR" "$SYSTEMD_UNIT" "$HEALTH_URL"
+          ssh "${ssh_options[@]}" "$DEPLOY_TARGET" "bash $remote_args"

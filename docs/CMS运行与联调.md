@@ -89,3 +89,31 @@ CMS_INQUIRY_MAIL_TO=zhihuipingtai@i-mingtian.com
 ```
 
 在腾讯企业邮箱开启 SMTP/客户端访问并获取客户端专用密码，在服务器配置文件内设置该密码，保持文件权限为 600。使用 `systemctl restart mingtian` 重新读取配置。测试时提交一条合作意向，然后登录指定邮箱核对邮件。邮件发送重试可查看 `journalctl -u mingtian`。未配置发信时，合作意向仍能写入 CMS。合作意向表单由 `CMS_INQUIRIES_ENABLED` 单独控制。
+
+## GitHub Actions 自动部署与手动部署
+
+`main` 分支更新后，GitHub Actions 使用 JDK 21 执行 `mvn -B clean verify` 并保留构建产物。生产部署开启后，工作流通过 SSH 上传 JAR，替换线上 JAR、重启 systemd 服务并检查应用健康。服务重启或健康检查失败时，脚本恢复上一个 JAR 并再次重启。此回退只涉及 JAR，数据库和上传文件仍位于现有持久目录。
+
+### 首次接入
+
+1. 在 GitHub 仓库 **Settings → Environments** 创建 `production`，限制可部署分支为 `main`。
+2. 添加下面的环境 Secrets 和 Variables。SSH 主机公钥须与服务器管理员确认。供 GitHub Actions 使用的部署用户须能写入 JAR 及其所在目录，并具备对指定 systemd 服务执行免密码 `sudo systemctl restart` 的权限。服务器需安装 Bash、flock 和 curl。工作流使用 SSH 默认端口 22，服务器需能从运行器访问。
+3. 最后在 **Settings → Secrets and variables → Actions → Variables** 创建仓库级变量 `PRODUCTION_DEPLOY_ENABLED=true`。未启用时工作流只构建产物。
+4. 在 **Actions → Deploy production website → Run workflow** 选择 `main`，运行一次并核对构建、重启和健康检查。随后检查生产首页及后台。
+
+| 配置类型 | 名称 | 内容 |
+| --- | --- | --- |
+| Secret | `PRODUCTION_SSH_TARGET` | 部署账号与服务器，例如 `deploy@server.example.com` |
+| Secret | `PRODUCTION_SSH_KEY` | 专用部署 SSH 私钥 |
+| Secret | `PRODUCTION_KNOWN_HOSTS` | 经核验的服务器 SSH known_hosts 记录 |
+| Variable | `PRODUCTION_JAR_PATH` | 现有 systemd 服务所用的 JAR 绝对路径 |
+| Variable | `PRODUCTION_SYSTEMD_UNIT` | 现有服务名称，例如 `mingtian.service` |
+| Variable | `PRODUCTION_HEALTH_URL` | 服务器本机应用健康地址，例如 `http://127.0.0.1:8765/api/public/health` |
+
+### 手动部署
+
+可以通过 Actions 的 **Run workflow** 手动部署当前 `main`。需要在生产服务器直接部署时，保留原有 JAR 手动部署方式。也可以先将新的 JAR 上传到不同位置，在服务器上运行同一个脚本来获得健康检查和 JAR 回退。
+
+```bash
+bash scripts/deploy-production.sh /tmp/new.jar /实际目录/mingtian-cms-1.0.0.jar mingtian.service http://127.0.0.1:8765/api/public/health
+```
