@@ -189,3 +189,7 @@ VALUES ('footer-icp', 'contact', 'footer-icp', 'ICP备案号'),
 INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title)
 VALUES ('website-privacy', 'contact', 'website-privacy', '官网页脚隐私政策'),
        ('companion-privacy', 'contact', 'companion-privacy', '智能伙伴隐私政策');
+
+INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title, text)
+VALUES ('footer-company', 'contact', 'footer-company', '公司名称', '鸣添（杭州）数字技术有限公司'),
+       ('footer-address', 'contact', 'footer-address', '联系地址', '');
