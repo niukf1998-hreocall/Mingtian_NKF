@@ -381,18 +381,19 @@
   function applyFilings(entries) {
     const footer = document.querySelector(".footer-legal");
     if (!footer) return;
-    for (const key of ["footer-icp", "footer-police"]) {
+    const company = entries.get("contact:footer-company");
+    const copyright = footer.querySelector("[data-footer-company]");
+    if (company && copyright) {
+      copyright.hidden = !company.enabled || !company.text?.trim();
+      if (!copyright.hidden) copyright.querySelector("[data-company-name]").textContent = company.text.trim();
+    }
+    for (const key of ["footer-icp", "footer-police", "footer-address"]) {
       const row = entries.get("contact:" + key);
-      const number = row?.text?.trim();
-      if (!row?.enabled || !number) continue;
-      const link = document.createElement("a");
-      link.textContent = number;
-      link.href = key === "footer-icp"
-        ? "https://beian.miit.gov.cn/"
-        : "https://beian.mps.gov.cn/#/query/webSearch?code=" + number.replace(/\D/g, "");
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      footer.append(link);
+      const value = row?.text?.trim();
+      if (!row?.enabled || !value) continue;
+      const item = document.createElement("span");
+      item.textContent = key === "footer-address" ? "联系地址：" + value : value;
+      footer.append(item);
     }
   }
 

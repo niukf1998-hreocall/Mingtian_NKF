@@ -45,11 +45,18 @@ class WechatNewsApi {
     }
 
     JsonNode published(int offset, int count) throws IOException {
-        var body = Map.of("offset", offset, "count", count, "no_content", 0);
-        JsonNode result = authenticated("/cgi-bin/freepublish/batchget", body);
+        return publishedRequest("/cgi-bin/freepublish/batchget", Map.of("offset", offset, "count", count, "no_content", 0));
+    }
+
+    JsonNode publishedArticle(String articleId) throws IOException {
+        return publishedRequest("/cgi-bin/freepublish/getarticle", Map.of("article_id", articleId));
+    }
+
+    private JsonNode publishedRequest(String path, Map<String, ?> body) throws IOException {
+        JsonNode result = authenticated(path, body);
         if (Set.of(40001, 40014, 42001).contains(result.path("errcode").asInt(0))) {
             tokenExpires = Instant.EPOCH;
-            result = authenticated("/cgi-bin/freepublish/batchget", body);
+            result = authenticated(path, body);
         }
         return checked(result);
     }

@@ -56,6 +56,8 @@ const TEXT_ONLY = new Set(['home-services-copy', 'about-platform-copy', 'about-i
 
 
 const FILINGS = {
+  'footer-company': '公司名称',
+  'footer-address': '联系地址',
   'footer-icp': 'ICP备案号',
   'footer-police': '公安联网备案号'
 };
@@ -727,7 +729,7 @@ function wechatSyncPanel() {
   const [automatic, automaticLabel] = check('wechat-automatic', '定时检查新文章');
   const [restore, restoreLabel] = check('wechat-restore', '同步时恢复已删除文章');
   const [purge, purgeLabel] = check('wechat-purge', '删除时间窗口外的公众号同步文章');
-  const [publish, publishLabel] = check('wechat-publish', '自动发布无需校对的新文章');
+  const [publish, publishLabel] = check('wechat-publish', '同步后自动发布新文章');
   const submit = node('button', { class: 'button primary', type: 'submit', disabled: true }, '保存同步设置');
   const feedback = node('p', { class: 'wechat-sync-status', role: 'status' });
   let snapshot;
@@ -782,8 +784,8 @@ function wechatSyncPanel() {
     if (state.latest) {
       const result = state.latest;
       parts.push(formatTimestamp(result.finishedAt) + ' 导入 ' + result.imported + ' 篇，已发布 '
-        + (result.imported - result.drafts) + ' 篇，草稿 ' + result.drafts + ' 篇（需校对 '
-        + result.needsReview + ' 篇，恢复 ' + result.restored + ' 篇），清理 ' + result.removed + ' 篇');
+        + (result.imported - result.drafts) + ' 篇，草稿 ' + result.drafts + ' 篇，标记待核对 '
+        + result.needsReview + ' 篇，恢复 ' + result.restored + ' 篇，跳过 ' + result.skipped + ' 篇，清理 ' + result.removed + ' 篇');
       if (result.message) parts.push(result.message);
     }
     status.textContent = parts.join(' · ');
@@ -1109,8 +1111,8 @@ function siteEditorFields(row, newKind) {
   }
   if (kind === 'contact' && Object.hasOwn(FILINGS, key)) {
     return [
-      field('text', FILINGS[key], 'text', { max: 80, wide: true,
-        hint: '填写完整备案号（含地区前缀）。留空或关闭后，全站页脚将隐藏此项。' }),
+      field('text', FILINGS[key], 'text', { max: key === 'footer-address' ? 300 : 80, wide: true,
+        hint: '保存后在全站页脚显示。留空或关闭可隐藏此项。' }),
       field('enabled', '在官网启用', 'checkbox')
     ];
   }

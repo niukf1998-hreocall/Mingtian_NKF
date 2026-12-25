@@ -106,7 +106,6 @@ class WechatNewsSync {
         if ((config.automatic() || config.purgeExpired()) && !now.isBefore(nextAutomatic)
                 && start(config, config.automatic(), config.purgeExpired())) {
             nextAutomatic = now.plus(config.intervalMinutes(), ChronoUnit.MINUTES);
-            callbackPending.set(false);
         } else consumeCallback(now);
     }
 
@@ -126,11 +125,12 @@ class WechatNewsSync {
     }
 
     private synchronized void consumeCallback(Instant now) {
-        if (!callbackPending.get() || now.isBefore(nextCallback) || running.get()) return;
+        if (now.isBefore(nextCallback) || running.get() || !callbackPending.getAndSet(false)) return;
         Settings config = settings();
         if (start(config, true, false)) {
-            callbackPending.set(false);
             nextCallback = now.plusSeconds(60);
+        } else {
+            callbackPending.set(true);
         }
     }
 
@@ -152,6 +152,7 @@ class WechatNewsSync {
         int needsReview = 0;
         int skipped = 0;
         int removed = 0;
+        int failed = 0;
         String message = "";
         try {
             long since = Instant.now().minus(config.lookbackDays(), ChronoUnit.DAYS).getEpochSecond();
@@ -165,36 +166,71 @@ class WechatNewsSync {
                     if (!groups.isArray()) throw new IOException("微信已发布列表的数据格式无效");
                     for (JsonNode group : groups) {
                         String source = group.path("article_id").asText("");
-                        long sourceTime = group.path("update_time").asLong(group.path("content").path("update_time").asLong(0));
-                        if (sourceTime < since || sourceTime > Instant.now().plusSeconds(300).getEpochSecond()) {
+                        if (source.isBlank() || source.length() > 160) {
+                            failed++;
+                            continue;
+                        }
+                        JsonNode content = group.path("content");
+                        long sourceTime = group.path("update_time").asLong(0);
+                        if (sourceTime <= 0) sourceTime = content.path("update_time").asLong(0);
+                        if (sourceTime > 0 && sourceTime < since) {
                             skipped++;
                             continue;
                         }
-                        LocalDate date = Instant.ofEpochSecond(sourceTime).atZone(SITE_ZONE).toLocalDate();
-                        JsonNode items = group.path("content").path("news_item");
-                        if (source.isBlank() || source.length() > 160 || !items.isArray()) {
-                            skipped++;
+                        JsonNode items = content.path("news_item");
+                        boolean missingBody = false;
+                        for (int index = 0; index < items.size(); index++) {
+                            if (items.get(index).path("content").asText("").isBlank()
+                                && importState(source, index + 1).canImport(config.restoreDeleted())) {
+                                missingBody = true;
+                                break;
+                            }
+                        }
+                        if (!items.isArray() || items.isEmpty() || missingBody || sourceTime <= 0) {
+                            try {
+                                JsonNode detail = api.publishedArticle(source);
+                                JsonNode fullItems = detail.path("news_item");
+                                if (fullItems.isArray() && fullItems.size() >= items.size()) items = fullItems;
+                                if (sourceTime <= 0) sourceTime = detail.path("update_time").asLong(0);
+                            } catch (IOException ex) {
+                                failed++;
+                            }
+                        }
+                        if (sourceTime < since || sourceTime > Instant.now().plusSeconds(300).getEpochSecond()
+                            || !items.isArray() || items.isEmpty()) {
+                            if (sourceTime <= 0 || !items.isArray() || items.isEmpty()) failed++;
+                            else skipped++;
                             continue;
                         }
+                        long publicationTime = sourceTime;
+                        LocalDate date = Instant.ofEpochSecond(publicationTime).atZone(SITE_ZONE).toLocalDate();
                         for (int index = 0; index < items.size(); index++) {
                             int position = index + 1;
-                            if (!importState(source, position).canImport(config.restoreDeleted())) {
-                                skipped++;
+                            Outcome result;
+                            try {
+                                if (!importState(source, position).canImport(config.restoreDeleted())) {
+                                    skipped++;
+                                    continue;
+                                }
+                                Prepared prepared = prepare(items.get(index));
+                                if (prepared == null) {
+                                    failed++;
+                                    continue;
+                                }
+                                result = transactions.execute(tx -> save(source, position, publicationTime, date, target,
+                                    prepared, config.autoPublish(), config.restoreDeleted()));
+                            } catch (RuntimeException ex) {
+                                failed++;
+                                org.slf4j.LoggerFactory.getLogger(WechatNewsSync.class)
+                                    .warn("WeChat article import failed at item {} ({})", position, ex.getClass().getSimpleName());
                                 continue;
                             }
-                            Prepared prepared = prepare(items.get(index));
-                            if (prepared == null) {
-                                skipped++;
-                                continue;
-                            }
-                            Outcome result = transactions.execute(tx -> save(source, position, sourceTime, date, target,
-                                prepared, config.autoPublish(), config.restoreDeleted()));
                             if (result == Outcome.SKIPPED) skipped++;
                             else {
                                 imported++;
-                                if (result != Outcome.PUBLISHED) drafts++;
+                                if (result != Outcome.PUBLISHED && result != Outcome.PUBLISHED_FOR_REVIEW) drafts++;
                                 if (result == Outcome.RESTORED || result == Outcome.RESTORED_FOR_REVIEW) restored++;
-                                if (result == Outcome.REVIEW || result == Outcome.RESTORED_FOR_REVIEW) needsReview++;
+                                if (result == Outcome.REVIEW || result == Outcome.RESTORED_FOR_REVIEW || result == Outcome.PUBLISHED_FOR_REVIEW) needsReview++;
                             }
                         }
                     }
@@ -212,6 +248,10 @@ class WechatNewsSync {
         } catch (RuntimeException ex) {
             message = "处理公众号数据失败，请检查配置后重试";
         } finally {
+            if (failed > 0) {
+                String failure = failed + " 项处理异常，请检查微信返回内容后重新同步";
+                message = message.isBlank() ? failure : message + "；" + failure;
+            }
             latest = new Result(Instant.now().toString(), imported, drafts, restored, needsReview, skipped, removed, message);
             running.set(false);
         }
@@ -253,8 +293,14 @@ class WechatNewsSync {
         String cover = prepareCover(item, images);
         for (Element image : body.select("img")) {
             String src = image.attr("data-src").strip();
-            if (src.isEmpty()) src = image.attr("src").strip();
-            if (download(images, src)) {
+            String fallback = image.attr("src").strip();
+            if (src.isEmpty()) src = fallback;
+            boolean available = download(images, src);
+            if (!available && !fallback.equals(src)) {
+                src = fallback;
+                available = download(images, src);
+            }
+            if (available) {
                 image.attr("src", src);
             } else {
                 image.remove();
@@ -374,7 +420,7 @@ class WechatNewsSync {
             output.appendElement("p").appendElement("a").attr("href", prepared.original()).text("查看微信原文");
         }
         String id = UUID.randomUUID().toString();
-        String status = state == ImportState.NEW && allowPublish && !review ? "published" : "draft";
+        String status = state == ImportState.NEW && allowPublish ? "published" : "draft";
         store.saveArticle(new ContentStore.Article(id, "wechat-" + id, prepared.title(), prepared.summary(),
             ContentController.cleanArticleBody(output.html(), db), target.id(), target.name(), review ? List.of("微信公众号", "同步待核对") : List.of("微信公众号"),
             cover, prepared.title(), status, date.toString(), false, false, false), true);
@@ -387,8 +433,8 @@ class WechatNewsSync {
             """, api.accountId(), source, position, id, sourceTime, restoreDeleted);
         if (linked != 1) throw new IllegalStateException("同步记录已关联其他文章");
         if (state == ImportState.DELETED) return review ? Outcome.RESTORED_FOR_REVIEW : Outcome.RESTORED;
-        if (review) return Outcome.REVIEW;
-        return "published".equals(status) ? Outcome.PUBLISHED : Outcome.DRAFT;
+        if ("published".equals(status)) return review ? Outcome.PUBLISHED_FOR_REVIEW : Outcome.PUBLISHED;
+        return review ? Outcome.REVIEW : Outcome.DRAFT;
     }
 
     private static String clipped(String value, int max) {
@@ -404,7 +450,7 @@ class WechatNewsSync {
         }
     }
 
-    private enum Outcome { SKIPPED, DRAFT, REVIEW, RESTORED, RESTORED_FOR_REVIEW, PUBLISHED }
+    private enum Outcome { SKIPPED, DRAFT, REVIEW, RESTORED, RESTORED_FOR_REVIEW, PUBLISHED, PUBLISHED_FOR_REVIEW }
     private record Prepared(String title, String summary, String original, String cover, Element body,
                             Map<String, WechatNewsApi.Download> images, boolean review) {}
     record Result(String finishedAt, int imported, int drafts, int restored, int needsReview, int skipped, int removed, String message) {}
