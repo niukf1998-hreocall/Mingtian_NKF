@@ -67,6 +67,7 @@ const POLICIES = new Set(['website-privacy', 'companion-privacy', 'inquiry-priva
 function sitePage(row) {
   if (row.kind === 'contact' && POLICIES.has(row.key)) return 'privacy';
   if (row.kind === 'contact' && Object.hasOwn(FILINGS, row.key)) return 'footer';
+  if (row.kind === 'contact' && ['app-ios', 'app-android'].includes(row.key)) return 'archive';
   if (row.kind === 'nav' || row.key.startsWith('app-') || row.key === 'wechat-official-qr') return 'shared';
   if (row.kind === 'image' && ARCHIVED_IMAGE.test(row.key)) return 'archive';
   if (row.kind === 'banner' || row.kind === 'section') return 'home';
@@ -1096,12 +1097,14 @@ function siteEditorFields(row, newKind) {
     'wechat-official-qr': ['imageUrl', 'enabled'],
     'recruitment-notice': ['text', 'enabled'],
     'app-ios': ['imageUrl', 'href', 'enabled'],
-    'app-android': ['imageUrl', 'href', 'enabled']
+    'app-android': ['imageUrl', 'href', 'enabled'],
+    'app-farmer': ['href', 'enabled'],
+    'app-sale': ['href', 'enabled']
   };
   const contactValueLabels = {
     ...RECRUITMENT_CONTACTS, 'recruitment-notice': '招聘提示'
   };
-  const download = key === 'app-ios' || key === 'app-android';
+  const download = ['app-farmer', 'app-sale'].includes(key);
   if (kind === 'contact' && POLICIES.has(key)) {
     return [
       field('text', '隐私政策正文', 'textarea', { max: 8000, wide: true, hint: '支持分段换行，最多 8000 字。' }),
@@ -1135,8 +1138,7 @@ function siteEditorFields(row, newKind) {
         max: key === 'recruitment-email' ? 254 : input.max };
     }
     if (input.name === 'imageUrl' && isAboutVideo(row)) return { ...input, label: '视频封面', emptyLabel: '清除自定义封面' };
-    if (download && input.name === 'href') return { ...input, label: '下载链接', hint: '填写 App Store 或官方 HTTPS 下载地址。' };
-    if (download && input.name === 'imageUrl') return { ...input, label: '下载二维码' };
+    if (download && input.name === 'href') return { ...input, label: '下载链接', hint: '填写应用的官方 HTTPS 下载页面地址。' };
     if (input.name === 'enabled') return { ...input, label: '在官网启用' };
     if (input.name === 'title') {
       if (kind === 'banner') return { ...input, label: '主标题', required: true };
@@ -1607,7 +1609,7 @@ async function openEditor(key, row = null, newSiteKind = 'banner') {
         : row?.kind === 'section' ? '开启后展示已发布且标记为首页推荐的新闻。'
         : row?.kind === 'banner' ? '启用后加入轮播，数字越小越先展示。全部停用时首屏使用纯色背景。吉祥物由「首页 · 首屏吉祥物」单独控制。'
         : editingVideo ? '视频、封面和显示状态会一起保存。停用后，官网隐藏播放器。'
-                : row?.key.startsWith('app-') ? '启用后，下载弹窗将展示已填写的链接或二维码。'
+                : row?.key.startsWith('app-') ? '启用并填写下载链接后，点击对应应用即可打开下载页面。'
                 : row?.kind === 'image'
                 ? '停用会隐藏图片，重新启用可恢复。启用时清除替换才会使用模板原图。'
                 : '停用会保留该配置供以后重新启用。';

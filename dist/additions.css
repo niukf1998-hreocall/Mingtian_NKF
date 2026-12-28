@@ -779,7 +779,8 @@ html.app-download-lock body {
   background: #f7fbff;
   text-align: center;
 }
-.app-download-card h3 {
+.app-download-name {
+  display: block;
   margin: 0 0 10px;
   font-size: 18px;
 }
@@ -789,15 +790,10 @@ html.app-download-lock body {
   font-size: 14px;
   font-weight: 700;
 }
-.app-download-card img {
-  width: 132px;
-  height: 132px;
-  margin: 0 auto 12px;
-  object-fit: contain;
-}
-.app-download-card a {
-  color: var(--action);
-  font-weight: 700;
+a.app-download-card:hover,
+a.app-download-card:focus-visible {
+  border-color: var(--action);
+  background: #edf6ff;
 }
 @media (max-width: 640px) {
   .app-download-panel {
