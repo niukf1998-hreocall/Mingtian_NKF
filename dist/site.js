@@ -71,48 +71,12 @@
   let appDownloadDialog = null;
   let appDownloadTrigger = null;
 
-  function appDownloadSettings(rows) {
-    function platform(key) {
-      const row = rows.find((item) => item.kind === 'contact' && item.key === 'app-' + key);
-      return {
-        enabled: row?.enabled === true,
-        url: window.MingtianPortal.linkUrl(row?.href),
-        qr: window.MingtianPortal.imageUrl(row?.imageUrl)
-      };
-    }
-    return { ios: platform('ios'), android: platform('android') };
-  }
-
-  function fillAppPlatform(card, label, platform) {
-    const heading = document.createElement('h3');
-    heading.textContent = label;
-    card.append(heading);
-    const available = platform.enabled && (platform.url || platform.qr);
-    if (!available) {
-      const status = document.createElement('p');
-      status.className = 'app-download-status';
-      status.textContent = '即将开放下载';
-      card.append(status);
-      return;
-    }
-    if (platform.qr) {
-      const image = document.createElement('img');
-      image.src = platform.qr;
-      image.alt = label + '下载二维码';
-      card.append(image);
-    }
-    if (platform.url) {
-      const link = document.createElement('a');
-      link.href = platform.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = '前往下载';
-      card.append(link);
-    }
-  }
+  const appDownloads = [
+    { key: 'app-farmer', label: '鸣添智养', fallback: 'https://i-mingtian.com/resource/pkg/farmer.html' },
+    { key: 'app-sale', label: '鸣添好蛋', fallback: 'https://i-mingtian.com/resource/pkg/sale.html' }
+  ];
 
   function createAppDownload(rows) {
-    const settings = appDownloadSettings(rows);
     const dialog = document.createElement('dialog');
     dialog.className = 'app-download';
     dialog.setAttribute('aria-labelledby', 'app-download-title');
@@ -124,13 +88,23 @@
       '<p class="app-download-lead">一站式蛋鸡智养数字平台</p>';
     const platforms = document.createElement('div');
     platforms.className = 'app-download-platforms';
-    const ios = document.createElement('section');
-    ios.className = 'app-download-card';
-    fillAppPlatform(ios, 'iOS 版本', settings.ios);
-    const android = document.createElement('section');
-    android.className = 'app-download-card';
-    fillAppPlatform(android, 'Android 版本', settings.android);
-    platforms.append(ios, android);
+    for (const app of appDownloads) {
+      const row = rows.find((item) => item.kind === 'contact' && item.key === app.key);
+      const url = row
+        ? (row.enabled ? window.MingtianPortal.linkUrl(row.href) : '')
+        : app.fallback;
+      const card = document.createElement(url ? 'a' : 'div');
+      card.className = 'app-download-card';
+      if (url) card.href = url;
+      const name = document.createElement('strong');
+      name.className = 'app-download-name';
+      name.textContent = app.label;
+      const status = document.createElement('p');
+      status.className = 'app-download-status';
+      status.textContent = url ? '前往下载' : '暂未开放下载';
+      card.append(name, status);
+      platforms.append(card);
+    }
     panel.append(platforms);
     dialog.append(panel);
     dialog.querySelector('.app-download-close').addEventListener('click', () => dialog.close());

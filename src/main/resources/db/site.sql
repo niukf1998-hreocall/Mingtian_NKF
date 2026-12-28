@@ -193,3 +193,7 @@ VALUES ('website-privacy', 'contact', 'website-privacy', '官网页脚隐私政�
 INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title, text)
 VALUES ('footer-company', 'contact', 'footer-company', '公司名称', '鸣添（杭州）数字技术有限公司'),
        ('footer-address', 'contact', 'footer-address', '联系地址', '');
+
+INSERT OR IGNORE INTO site_entries(id, kind, entry_key, title, href)
+VALUES ('download-farmer', 'contact', 'app-farmer', '鸣添智养下载', 'https://i-mingtian.com/resource/pkg/farmer.html'),
+       ('download-sale', 'contact', 'app-sale', '鸣添好蛋下载', 'https://i-mingtian.com/resource/pkg/sale.html');
