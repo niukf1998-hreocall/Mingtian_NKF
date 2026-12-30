@@ -730,7 +730,7 @@ function wechatSyncPanel() {
   const [automatic, automaticLabel] = check('wechat-automatic', '定时检查新文章');
   const [restore, restoreLabel] = check('wechat-restore', '同步时恢复已删除文章');
   const [purge, purgeLabel] = check('wechat-purge', '删除时间窗口外的公众号同步文章');
-  const [publish, publishLabel] = check('wechat-publish', '同步后自动发布新文章');
+  const [publish, publishLabel] = check('wechat-publish', '同步后自动发布导入的文章');
   const submit = node('button', { class: 'button primary', type: 'submit', disabled: true }, '保存同步设置');
   const feedback = node('p', { class: 'wechat-sync-status', role: 'status' });
   let snapshot;
@@ -738,7 +738,7 @@ function wechatSyncPanel() {
   const form = node('form', { class: 'wechat-sync-form' },
     label(days, '同步最近（天）'), label(interval, '检查间隔（分钟）'), label(category, '导入到分类'),
     node('div', { class: 'wechat-sync-flags' }, automaticLabel, restoreLabel, purgeLabel, publishLabel),
-    node('small', {}, '自动发布规则适用于手动和定时同步的新文章。恢复的文章、需要校对的文章保留为草稿；已存在的草稿可在文章列表中发布。'),
+    node('small', {}, '开启后，本轮新导入或恢复的文章直接发布，包括标记待核对的文章。已有草稿可在文章列表中发布。'),
     node('div', { class: 'wechat-sync-actions' }, submit, feedback));
   const panel = node('section', { class: 'wechat-sync-panel', 'aria-label': '微信公众号同步' },
     node('div', { class: 'wechat-sync-actions' }, immediate, status),
@@ -781,7 +781,8 @@ function wechatSyncPanel() {
       return;
     }
     const parts = [state.settings.automatic ? '每 ' + state.settings.intervalMinutes + ' 分钟检查' : '定时拉取未开启',
-      state.callbackConfigured ? '已配置发布通知' : '发布通知未配置'];
+      state.callbackConfigured ? '已配置发布通知' : '发布通知未配置',
+      state.settings.autoPublish ? '自动发布已开启' : '自动发布已关闭'];
     if (state.latest) {
       const result = state.latest;
       parts.push(formatTimestamp(result.finishedAt) + ' 导入 ' + result.imported + ' 篇，已发布 '
