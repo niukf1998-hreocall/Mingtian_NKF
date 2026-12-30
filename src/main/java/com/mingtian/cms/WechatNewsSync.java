@@ -239,9 +239,9 @@ class WechatNewsSync {
                             if (result == Outcome.SKIPPED) skipped++;
                             else {
                                 imported++;
-                                if (result != Outcome.PUBLISHED && result != Outcome.PUBLISHED_FOR_REVIEW) drafts++;
-                                if (result == Outcome.RESTORED || result == Outcome.RESTORED_FOR_REVIEW) restored++;
-                                if (result == Outcome.REVIEW || result == Outcome.RESTORED_FOR_REVIEW || result == Outcome.PUBLISHED_FOR_REVIEW) needsReview++;
+                                if (!result.published()) drafts++;
+                                if (result.restored()) restored++;
+                                if (result.needsReview()) needsReview++;
                             }
                         }
                     }
@@ -264,8 +264,9 @@ class WechatNewsSync {
                 message = message.isBlank() ? failure : message + "；" + failure;
             }
             if (pull) {
-                String details = "微信列表返回 %d 组，窗口外 %d 组，已导入 %d 篇，已删除未恢复 %d 篇"
-                    .formatted(listedGroups, outsideWindow, alreadyImported, previouslyDeleted);
+                String details = "本轮自动发布%s，微信列表返回 %d 组，窗口外 %d 组，已导入 %d 篇，已删除未恢复 %d 篇"
+                    .formatted(config.autoPublish() ? "开启" : "关闭", listedGroups, outsideWindow,
+                        alreadyImported, previouslyDeleted);
                 message = message.isBlank() ? details : message + "；" + details;
             }
             latest = new Result(Instant.now().toString(), imported, drafts, restored, needsReview,
@@ -437,7 +438,7 @@ class WechatNewsSync {
             output.appendElement("p").appendElement("a").attr("href", prepared.original()).text("查看微信原文");
         }
         String id = UUID.randomUUID().toString();
-        String status = state == ImportState.NEW && allowPublish ? "published" : "draft";
+        String status = allowPublish ? "published" : "draft";
         store.saveArticle(new ContentStore.Article(id, "wechat-" + id, prepared.title(), prepared.summary(),
             ContentController.cleanArticleBody(output.html(), db), target.id(), target.name(), review ? List.of("微信公众号", "同步待核对") : List.of("微信公众号"),
             cover, prepared.title(), status, date.toString(), false, false, false), true);
@@ -449,9 +450,7 @@ class WechatNewsSync {
             WHERE wechat_news_imports.cms_article_id IS NULL AND ?
             """, api.accountId(), source, position, id, sourceTime, restoreDeleted);
         if (linked != 1) throw new IllegalStateException("同步记录已关联其他文章");
-        if (state == ImportState.DELETED) return review ? Outcome.RESTORED_FOR_REVIEW : Outcome.RESTORED;
-        if ("published".equals(status)) return review ? Outcome.PUBLISHED_FOR_REVIEW : Outcome.PUBLISHED;
-        return review ? Outcome.REVIEW : Outcome.DRAFT;
+        return new Outcome(allowPublish, state == ImportState.DELETED, review);
     }
 
     private static String clipped(String value, int max) {
@@ -467,7 +466,9 @@ class WechatNewsSync {
         }
     }
 
-    private enum Outcome { SKIPPED, DRAFT, REVIEW, RESTORED, RESTORED_FOR_REVIEW, PUBLISHED, PUBLISHED_FOR_REVIEW }
+    private record Outcome(boolean published, boolean restored, boolean needsReview) {
+        private static final Outcome SKIPPED = new Outcome(false, false, false);
+    }
     private record Prepared(String title, String summary, String original, String cover, Element body,
                             Map<String, WechatNewsApi.Download> images, boolean review) {}
     record Result(String finishedAt, int imported, int drafts, int restored, int needsReview, int skipped, int removed, String message) {}
