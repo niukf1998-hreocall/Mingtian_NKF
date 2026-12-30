@@ -1,6 +1,7 @@
 package com.mingtian.cms;
 
 import com.fasterxml.jackson.core.StreamReadConstraints;
+import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -45,7 +46,14 @@ class WechatNewsApi {
     }
 
     JsonNode published(int offset, int count) throws IOException {
-        return publishedRequest("/cgi-bin/freepublish/batchget", Map.of("offset", offset, "count", count, "no_content", 0));
+        String path = "/cgi-bin/freepublish/batchget";
+        try {
+            return publishedRequest(path, Map.of("offset", offset, "count", count, "no_content", 0));
+        } catch (ResponseTooLarge | StreamConstraintsException ex) {
+            // A large article can make the whole list unreadable. Retry without bodies,
+            // then fetch details separately so an invalid article cannot block its neighbors.
+            return publishedRequest(path, Map.of("offset", offset, "count", count, "no_content", 1));
+        }
     }
 
     JsonNode publishedArticle(String articleId) throws IOException {
@@ -138,12 +146,18 @@ class WechatNewsApi {
             if (status != 200) throw new IOException("上游服务返回 HTTP " + status);
             try (var input = connection.getInputStream()) {
                 byte[] bytes = input.readNBytes(limit + 1);
-                if (bytes.length > limit) throw new IOException("上游响应超过大小限制");
+                if (bytes.length > limit) throw new ResponseTooLarge();
                 String type = connection.getContentType();
                 return new Download(bytes, type == null ? "" : type.split(";", 2)[0].strip());
             }
         } finally {
             connection.disconnect();
+        }
+    }
+
+    private static final class ResponseTooLarge extends IOException {
+        ResponseTooLarge() {
+            super("上游响应超过大小限制");
         }
     }
 

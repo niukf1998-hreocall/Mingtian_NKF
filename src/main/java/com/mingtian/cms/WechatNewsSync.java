@@ -153,6 +153,10 @@ class WechatNewsSync {
         int skipped = 0;
         int removed = 0;
         int failed = 0;
+        int listedGroups = 0;
+        int outsideWindow = 0;
+        int alreadyImported = 0;
+        int previouslyDeleted = 0;
         String message = "";
         try {
             long since = Instant.now().minus(config.lookbackDays(), ChronoUnit.DAYS).getEpochSecond();
@@ -164,6 +168,7 @@ class WechatNewsSync {
                     JsonNode groups = response.path("item");
                     if (!groups.isArray() && response.path("total_count").asInt(-1) == 0) break;
                     if (!groups.isArray()) throw new IOException("微信已发布列表的数据格式无效");
+                    listedGroups += groups.size();
                     for (JsonNode group : groups) {
                         String source = group.path("article_id").asText("");
                         if (source.isBlank() || source.length() > 160) {
@@ -174,13 +179,14 @@ class WechatNewsSync {
                         long sourceTime = group.path("update_time").asLong(0);
                         if (sourceTime <= 0) sourceTime = content.path("update_time").asLong(0);
                         if (sourceTime > 0 && sourceTime < since) {
-                            skipped++;
+                            outsideWindow++;
                             continue;
                         }
                         JsonNode items = content.path("news_item");
                         boolean missingBody = false;
                         for (int index = 0; index < items.size(); index++) {
-                            if (items.get(index).path("content").asText("").isBlank()
+                            if ((items.get(index).path("content").asText("").isBlank()
+                                || items.get(index).path("title").asText("").isBlank())
                                 && importState(source, index + 1).canImport(config.restoreDeleted())) {
                                 missingBody = true;
                                 break;
@@ -190,8 +196,11 @@ class WechatNewsSync {
                             try {
                                 JsonNode detail = api.publishedArticle(source);
                                 JsonNode fullItems = detail.path("news_item");
+                                JsonNode detailContent = detail.path("content");
+                                if (!fullItems.isArray()) fullItems = detailContent.path("news_item");
                                 if (fullItems.isArray() && fullItems.size() >= items.size()) items = fullItems;
                                 if (sourceTime <= 0) sourceTime = detail.path("update_time").asLong(0);
+                                if (sourceTime <= 0) sourceTime = detailContent.path("update_time").asLong(0);
                             } catch (IOException ex) {
                                 failed++;
                             }
@@ -199,7 +208,7 @@ class WechatNewsSync {
                         if (sourceTime < since || sourceTime > Instant.now().plusSeconds(300).getEpochSecond()
                             || !items.isArray() || items.isEmpty()) {
                             if (sourceTime <= 0 || !items.isArray() || items.isEmpty()) failed++;
-                            else skipped++;
+                            else outsideWindow++;
                             continue;
                         }
                         long publicationTime = sourceTime;
@@ -208,8 +217,10 @@ class WechatNewsSync {
                             int position = index + 1;
                             Outcome result;
                             try {
-                                if (!importState(source, position).canImport(config.restoreDeleted())) {
-                                    skipped++;
+                                ImportState state = importState(source, position);
+                                if (!state.canImport(config.restoreDeleted())) {
+                                    if (state == ImportState.PRESENT) alreadyImported++;
+                                    else previouslyDeleted++;
                                     continue;
                                 }
                                 Prepared prepared = prepare(items.get(index));
@@ -252,7 +263,13 @@ class WechatNewsSync {
                 String failure = failed + " 项处理异常，请检查微信返回内容后重新同步";
                 message = message.isBlank() ? failure : message + "；" + failure;
             }
-            latest = new Result(Instant.now().toString(), imported, drafts, restored, needsReview, skipped, removed, message);
+            if (pull) {
+                String details = "微信列表返回 %d 组，窗口外 %d 组，已导入 %d 篇，已删除未恢复 %d 篇"
+                    .formatted(listedGroups, outsideWindow, alreadyImported, previouslyDeleted);
+                message = message.isBlank() ? details : message + "；" + details;
+            }
+            latest = new Result(Instant.now().toString(), imported, drafts, restored, needsReview,
+                skipped + alreadyImported + previouslyDeleted, removed, message);
             running.set(false);
         }
     }
