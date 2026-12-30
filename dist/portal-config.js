@@ -387,11 +387,17 @@
       copyright.hidden = !company.enabled || !company.text?.trim();
       if (!copyright.hidden) copyright.querySelector("[data-company-name]").textContent = company.text.trim();
     }
+    const filingLinks = {
+      "footer-icp": "https://beian.miit.gov.cn/",
+      "footer-police": "https://beian.mps.gov.cn/"
+    };
     for (const key of ["footer-icp", "footer-police", "footer-address"]) {
       const row = entries.get("contact:" + key);
       const value = row?.text?.trim();
       if (!row?.enabled || !value) continue;
-      const item = document.createElement("span");
+      const href = filingLinks[key];
+      const item = document.createElement(href ? "a" : "span");
+      if (href) item.href = href;
       item.textContent = key === "footer-address" ? "联系地址：" + value : value;
       footer.append(item);
     }
