@@ -25,14 +25,14 @@
     if (category !== "all") next.set("category", category);
     if (page > 1) next.set("page", String(page));
     const query = next.toString();
-    return "news.html" + (query ? "?" + query : "") + location.hash;
+    return "/news" + (query ? "?" + query : "") + location.hash;
   }
 
   function detailUrl(slug) {
-    const next = new URLSearchParams({ slug });
+    const next = new URLSearchParams();
     if (category !== "all") next.set("category", category);
     if (page > 1) next.set("page", String(page));
-    return "news-detail.html?" + next.toString();
+    return "/news/" + encodeURIComponent(slug) + (next.size ? "?" + next.toString() : "");
   }
 
   function rememberScroll() {
@@ -162,7 +162,7 @@
       renderList(result);
       renderPager(result);
       const nextUrl = listUrl();
-      if (location.pathname.endsWith("news.html") && location.search + location.hash !== nextUrl.slice("news.html".length)) {
+      if (location.pathname === "/news" && location.search + location.hash !== nextUrl.slice("/news".length)) {
         history.replaceState(null, "", nextUrl);
       }
     } catch (error) {

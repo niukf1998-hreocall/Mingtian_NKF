@@ -127,13 +127,13 @@ async function main() {
       const seen = new Set();
       for (const route of [
         '/',
-        '/solutions.html',
-        '/ecosystem.html',
-        '/about.html',
-        '/news.html',
-        '/join.html',
-        '/contact.html',
-        '/news-detail.html'
+        '/solutions',
+        '/ecosystem',
+        '/about',
+        '/news',
+        '/join',
+        '/contact',
+        '/news/route-preview'
       ]) {
         const page = await context.newPage({ viewport: { width: 390, height: 844 } });
         const response = await page.goto(origin + route, { waitUntil: 'networkidle' });

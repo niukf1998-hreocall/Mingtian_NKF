@@ -26,7 +26,6 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 class KnowledgeImport {
     static final int TEXT_LIMIT = 60_000;
-    private static final int FILE_LIMIT = 5 * 1024 * 1024;
     private static final int WORD_XML_LIMIT = 8 * 1024 * 1024;
     private static final String WORD_NAMESPACE = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static final String STRICT_WORD_NAMESPACE = "http://purl.oclc.org/ooxml/wordprocessingml/main";
@@ -35,9 +34,6 @@ class KnowledgeImport {
     @PostMapping(path = "/api/admin/knowledge/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     Material extract(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) throw SiteInput.invalid("请选择包含可读取文本的资料");
-        if (file.getSize() > FILE_LIMIT) {
-            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "每份资料最多 5 MB");
-        }
         String name = file.getOriginalFilename();
         if (name == null || name.length() > 200 || name.contains("/") || name.contains("\\")
                 || name.codePoints().anyMatch(Character::isISOControl)) {

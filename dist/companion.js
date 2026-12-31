@@ -128,7 +128,7 @@
       if (history.length > 2) history.shift();
       if (!answer.matched) {
         const link = document.createElement('a');
-        link.href = "/contact.html#cooperate";
+        link.href = "/contact#cooperate";
         link.textContent = '联系我们 →';
         message.append(link);
       }
