@@ -80,7 +80,7 @@ function sitePage(row) {
 }
 
 function siteRoute(page) {
-  return ['home', 'shared', 'footer', 'privacy'].includes(page) ? '/' : '/' + page + '.html';
+  return ['home', 'shared', 'footer', 'privacy'].includes(page) ? '/' : '/' + page;
 }
 
 function previewLink(path, label) {
@@ -88,12 +88,12 @@ function previewLink(path, label) {
 }
 
 function previewPath(key, row) {
-  if (key === 'articles') return '/news-detail.html?' + new URLSearchParams({ slug: row.slug, cmsPreview: 'article' });
-  if (key === 'categories') return '/news.html?' + new URLSearchParams({ category: row.id, cmsPreview: 'category' }) + '#latest-news';
+  if (key === 'articles') return '/news/' + encodeURIComponent(row.slug) + '?cmsPreview=article';
+  if (key === 'categories') return '/news?' + new URLSearchParams({ category: row.id, cmsPreview: 'category' }) + '#latest-news';
   if (key !== 'site' || sitePage(row) === 'archive') return '';
   let path = siteRoute(sitePage(row));
-  if (row.key === 'inquiry-privacy') path = '/contact.html#privacy-policy';
-  if (Object.hasOwn(RECRUITMENT_CONTACTS, row.key)) path = '/join.html#recruitment';
+  if (row.key === 'inquiry-privacy') path = '/contact#privacy-policy';
+  if (Object.hasOwn(RECRUITMENT_CONTACTS, row.key)) path = '/join#recruitment';
   const [page, fragment] = path.split('#');
   return page + '?cmsPreview=' + encodeURIComponent(row.kind + ':' + row.key) + (fragment ? '#' + fragment : '');
 }
@@ -852,7 +852,7 @@ function renderRoute(focus = false) {
       );
     else actions.append(button((key === 'farms' ? '新增' : '新建') + module.singular, () => openEditor(key), 'primary'));
   }
-  const publicPages = { articles: '/news.html', categories: '/news.html#latest-news', inquiries: '/contact.html#cooperate', farms: '/#scale' };
+  const publicPages = { articles: '/news', categories: '/news#latest-news', inquiries: '/contact#cooperate', farms: '/#scale' };
   if (route === 'knowledge') {
     actions.prepend(button('Agent 指令与约束', openCompanionSettings));
     actions.prepend(previewLink('/', '查看官网智能伙伴 ↗'));
@@ -1655,8 +1655,8 @@ function mountKnowledgeImport(current, fields, namedInputs) {
     file.disabled = submit.disabled = true;
     status.textContent = '正在提取文字…';
     try {
-      if (!/\.(pdf|docx|txt|md)$/i.test(selected.name) || selected.size > 5 * 1024 * 1024) {
-        throw new Error('请选择 5 MB 以内的 PDF、DOCX、TXT 或 Markdown 文件。');
+      if (!/\.(pdf|docx|txt|md)$/i.test(selected.name)) {
+        throw new Error('请选择 PDF、DOCX、TXT 或 Markdown 文件。');
       }
       const form = new FormData();
       form.append('file', selected);
@@ -1685,7 +1685,7 @@ function mountKnowledgeImport(current, fields, namedInputs) {
   return node('div', { class: 'field full' },
     node('label', { for: file.id }, current.row ? '选择新文件替换正文' : '选择要上传的资料'),
     file, status,
-    node('small', {}, '支持有文字层的 PDF、Word（DOCX）、TXT 和 Markdown，单份最多 5 MB。系统提取文字，保存后才会更新知识库。'));
+    node('small', {}, '支持有文字层的 PDF、Word（DOCX）、TXT 和 Markdown。系统提取文字，保存后才会更新知识库。'));
 }
 
 async function openCompanionSettings() {
@@ -1742,7 +1742,6 @@ async function uploadFile(file) {
   ) {
     throw new Error('请选择 JPEG、PNG、GIF 或 WebP 图片。');
   }
-  if (file.size > 5 * 1024 * 1024) throw new Error('图片文件最多 5 MB。');
   const form = new FormData();
   form.append('file', file);
   return request('/media', { method: 'POST', body: form });
@@ -1803,7 +1802,7 @@ function makeImageField(wrap, spec, props, value) {
     node(
       'small',
       {},
-      '支持 JPEG、PNG、GIF、WebP，最多 5 MB、1600 万像素。' + (spec.hint || '')
+      '支持 JPEG、PNG、GIF、WebP，最多 1600 万像素。' + (spec.hint || '')
     )
   );
   wrap.append(node('div', { class: 'image-field' }, node('div', {}, preview, placeholder), tools));
@@ -1985,14 +1984,13 @@ function mountAboutVideo(current, savedUrl, poster) {
   paint();
   return node('div', { class: 'field full site-video-field' },
     node('label', { for: file.id }, '介绍视频'), player, status, file,
-    node('small', {}, '支持 MP4，最大 20 MB。建议使用 H.264 编码。未设置封面时，替换视频会显示自身首帧。'),
+    node('small', {}, '支持 MP4。建议使用 H.264 编码。未设置封面时，替换视频会显示自身首帧。'),
     node('div', { class: 'media-tools' }, reset, undo)
   );
 }
 
 function validateAboutVideo(file) {
   if (!/\.mp4$/i.test(file.name) || file.type && file.type !== 'video/mp4') throw new Error('请选择 MP4 视频。');
-  if (file.size > 20 * 1024 * 1024) throw new Error('视频不能超过 20 MB。');
 }
 
 function openUpload() {
@@ -2013,7 +2011,7 @@ function openUpload() {
       node('label', { for: 'standalone-file' }, '图片文件'),
       upload,
       preview,
-      node('small', {}, '支持 JPEG、PNG、GIF、WebP，最多 5 MB、1600 万像素。')
+      node('small', {}, '支持 JPEG、PNG、GIF、WebP，最多 1600 万像素。')
     )
   );
   upload.addEventListener('change', () => {

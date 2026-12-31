@@ -38,7 +38,11 @@
     if (typeof value !== "string" || !value || /[\\\s<>"']/.test(value)) return "";
     if (!value.startsWith("//")) {
       const url = localUrl(value);
-      if (url) return url.pathname + url.search + url.hash;
+      if (url) {
+        const path = url.pathname.replace(/^\/(index|solutions|ecosystem|about|news|join|contact)\.html$/, (_, page) =>
+          page === "index" ? "/" : "/" + page);
+        return path + url.search + url.hash;
+      }
     }
     if (!/^https:\/\//i.test(value)) return "";
     try {
@@ -89,7 +93,7 @@
     document.querySelectorAll(".desktop-nav, .mobile-panel").forEach((nav) => {
       const links = new Map();
       nav.querySelectorAll("a:not(.platform-link)").forEach((anchor) => {
-        const key = anchor.getAttribute("href").split("#", 1)[0].replace(/\.html$/, "");
+        const key = (anchor.getAttribute("href").split("#", 1)[0].replace(/^\//, "") || "index");
         if (key !== "contact") links.set(key, anchor);
       });
       for (const row of rows) {
@@ -115,12 +119,12 @@
     });
     const contact = settings.get("contact");
     if (contact) {
-      document.querySelectorAll('.site-header a[href="contact.html"], .site-header a[href="contact.html#cooperate"]').forEach((anchor) => {
+      document.querySelectorAll('.site-header a[href="/contact"], .site-header a[href="/contact#cooperate"]').forEach((anchor) => {
         anchor.dataset.cmsNav = "contact";
         anchor.hidden = !contact.enabled;
         if (contact.title) anchor.textContent = contact.title;
         const href = linkUrl(contact.href);
-        if (href) anchor.href = href === "/contact.html" ? href + "#cooperate" : href;
+        if (href) anchor.href = href === "/contact" ? href + "#cooperate" : href;
       });
     }
   }
@@ -258,7 +262,7 @@
       for (const story of stories) {
         const link = document.createElement("a");
         link.className = "tile jump-card";
-        link.href = "news-detail.html?" + new URLSearchParams({ slug: story.slug });
+        link.href = "/news/" + encodeURIComponent(story.slug);
         const title = document.createElement("h3");
         title.textContent = story.title;
         const summary = document.createElement("p");

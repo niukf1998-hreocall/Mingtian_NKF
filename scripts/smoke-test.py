@@ -110,7 +110,7 @@ def check(condition, description):
         raise AssertionError(description)
 
 
-def png_pixel(rgb):
+def png_pixel(rgb, padding=0):
     """Return a valid 1×1 PNG from standard-library code."""
     def chunk(name, data):
         return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
@@ -120,6 +120,7 @@ def png_pixel(rgb):
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", header)
         + chunk(b"IDAT", zlib.compress(b"\0" + bytes(rgb)))
+        + (chunk(b"tEXt", b"Comment\0" + b" " * padding) if padding else b"")
         + chunk(b"IEND", b"")
     )
 
@@ -130,9 +131,9 @@ def run(api, username, password):
     today = datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
     for path, marker in (
         ("/", "智养好蛋"),
-        ("/news.html", "最新动态"),
-        ("/join.html", "联系鸣添招聘"),
-        ("/contact.html", "合作意向"),
+        ("/news", "最新动态"),
+        ("/join", "联系鸣添招聘"),
+        ("/contact", "合作意向"),
         ("/admin/", "工作台"),
     ):
         _, html = api.request("GET", path)
@@ -159,11 +160,11 @@ def run(api, username, password):
     ]
     for upload in invalid_uploads:
         api.rejects_create("media", 415, multipart=upload)
-    large_png = original_png.ljust(5 * 1024 * 1024 + 1, b"\0")
-    api.rejects_create("media", 413, multipart=(sample + "-large.png", "image/png", large_png))
+    large_png = png_pixel((0, 0, 255), padding=5 * 1024 * 1024)
+    large_media = api.create("media", multipart=(sample + "-large.png", "image/png", large_png))
     media1 = api.create("media", multipart=(sample + "-blue.png", "image/png", original_png))
     media2 = api.create("media", multipart=(sample + "-orange.png", "image/png", replacement_png))
-    for media, original in ((media1, original_png), (media2, replacement_png)):
+    for media, original in ((media1, original_png), (media2, replacement_png), (large_media, large_png)):
         check(media["url"].startswith("/uploads/"), "Upload did not receive a public URL")
         _, served = api.request("GET", media["url"])
         check(served == original, "Uploaded image bytes differ")
@@ -236,7 +237,7 @@ def run(api, username, password):
         "text": "轮换图片测试",
         "imageUrl": media1["url"],
         "imageAlt": "联调图片",
-        "href": "/solutions.html",
+        "href": "/solutions",
         "enabled": True,
         "sortOrder": 500,
     }

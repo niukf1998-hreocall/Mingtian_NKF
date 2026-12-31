@@ -9,19 +9,19 @@
 
   const ALLOWED = new Set(["P", "H2", "H3", "STRONG", "EM", "B", "UL", "OL", "LI", "BLOCKQUOTE", "FIGURE", "IMG", "FIGCAPTION", "A", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "BR"]);
   const params = new URLSearchParams(location.search);
-  const slug = params.get("slug") || "";
+  const slug = location.pathname.split("/").pop();
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
   }
 
   function detailHref(slug) {
-    const next = new URLSearchParams({ slug });
+    const next = new URLSearchParams();
     const category = params.get("category");
     const page = params.get("page");
     if (category) next.set("category", category);
     if (page) next.set("page", page);
-    return "news-detail.html?" + next.toString();
+    return "/news/" + encodeURIComponent(slug) + (next.size ? "?" + next.toString() : "");
   }
 
   function backUrl() {
@@ -31,14 +31,17 @@
     if (category) next.set("category", category);
     if (page && page !== "1") next.set("page", page);
     const query = next.toString();
-    return "news.html" + (query ? "?" + query : "");
+    return "/news" + (query ? "?" + query : "");
   }
 
   function safeUrl(value, image) {
     const href = String(value || "").trim();
     if (image) return window.MingtianPortal.imageUrl(href);
     if (/^https?:\/\/[^\s"'<>]+$/i.test(href) || /^mailto:[^\s"'<>]+$/i.test(href)) return href;
-    if (/^(assets\/|[a-z0-9._/-]+\.html)(?:[?#][^\s"'<>]*)?$/i.test(href)) return href;
+    if (href.startsWith("/") && !href.startsWith("//")) return window.MingtianPortal.linkUrl(href);
+    if (/^(assets\/|[a-z0-9._/-]+\.html)(?:[?#][^\s"'<>]*)?$/i.test(href)) {
+      return window.MingtianPortal.linkUrl("/" + href);
+    }
     return "";
   }
 
@@ -110,7 +113,7 @@
   function cover(article) {
     const src = window.MingtianPortal.imageUrl(article.coverImage);
     if (!src) {
-      return `<span class="nw-placeholder"><img src="assets/mascot/mingming-front.png" alt="鸣添新闻封面占位"></span>`;
+      return `<span class="nw-placeholder"><img src="/assets/mascot/mingming-front.png" alt="鸣添新闻封面占位"></span>`;
     }
     const fit = article.slug.startsWith("wechat-") ? ' class="nw-wechat-cover"' : "";
     return `<img${fit} src="${escapeHtml(src)}" alt="${escapeHtml(article.coverAlt || article.title)}" loading="lazy" decoding="async">`;

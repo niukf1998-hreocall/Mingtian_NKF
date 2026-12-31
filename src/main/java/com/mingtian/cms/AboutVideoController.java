@@ -27,7 +27,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class AboutVideoController {
-    private static final long MAX_SIZE = 20 * 1024 * 1024;
     private static final String DEFAULT_URL = "/assets/about/intro-video.mp4";
     private static final MediaType MP4 = MediaType.valueOf("video/mp4");
     private static final Set<String> BRANDS = Set.of("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ");
@@ -69,9 +68,6 @@ class AboutVideoController {
     @PostMapping(path = "/api/admin/about-video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     Map<String, String> replace(@RequestParam("file") MultipartFile file) throws IOException {
         if (file.isEmpty()) throw SiteInput.invalid("请选择 MP4 视频");
-        if (file.getSize() > MAX_SIZE) {
-            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "视频不能超过 20 MB");
-        }
         String name = file.getOriginalFilename();
         if (name == null || !name.toLowerCase(Locale.ROOT).endsWith(".mp4")
                 || !MP4.toString().equalsIgnoreCase(file.getContentType())) throw invalidVideo();

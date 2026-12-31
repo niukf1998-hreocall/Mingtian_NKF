@@ -284,7 +284,7 @@
     "title": "智养好蛋 · 就在鸣添",
     "text": "以数字技术连接养殖、仓储与销售，让蛋鸡产业管理更智能、协同更高效",
     "subtitle": "了解解决方案",
-    "href": "/solutions.html",
+    "href": "/solutions",
     "imageUrl": "/assets/generated/hero-farm.webp",
     "enabled": true,
     "sortOrder": 10
@@ -310,49 +310,49 @@
     "kind": "nav",
     "key": "index",
     "title": "首页",
-    "href": "/index.html",
+    "href": "/",
     "sortOrder": 10
   },
   {
     "kind": "nav",
     "key": "solutions",
     "title": "产品与解决方案",
-    "href": "/solutions.html",
+    "href": "/solutions",
     "sortOrder": 20
   },
   {
     "kind": "nav",
     "key": "ecosystem",
     "title": "产业生态",
-    "href": "/ecosystem.html",
+    "href": "/ecosystem",
     "sortOrder": 30
   },
   {
     "kind": "nav",
     "key": "about",
     "title": "企业简介",
-    "href": "/about.html",
+    "href": "/about",
     "sortOrder": 40
   },
   {
     "kind": "nav",
     "key": "news",
     "title": "公司动态",
-    "href": "/news.html",
+    "href": "/news",
     "sortOrder": 50
   },
   {
     "kind": "nav",
     "key": "join",
     "title": "加入我们",
-    "href": "/join.html",
+    "href": "/join",
     "sortOrder": 60
   },
   {
     "kind": "nav",
     "key": "contact",
     "title": "联系我们",
-    "href": "/contact.html",
+    "href": "/contact",
     "sortOrder": 70
   },
   {

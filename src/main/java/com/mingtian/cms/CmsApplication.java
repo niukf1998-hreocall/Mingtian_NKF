@@ -64,7 +64,7 @@ public class CmsApplication {
         @GetMapping("/job-detail.html")
         ResponseEntity<Void> formerJobPage() {
             return ResponseEntity.status(HttpStatus.FOUND)
-                .header(HttpHeaders.LOCATION, "/join.html#recruitment").build();
+                .header(HttpHeaders.LOCATION, "/join#recruitment").build();
         }
 
         @GetMapping("/admin")

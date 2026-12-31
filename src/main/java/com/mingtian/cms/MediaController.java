@@ -32,7 +32,7 @@ import java.time.Duration;
 
 @RestController
 class MediaController {
-    private static final long MAX_FILE = 5 * 1024 * 1024;
+    private static final long MAX_IMPORTED_FILE = 5 * 1024 * 1024;
     private static final long MAX_PIXELS = 16_000_000;
     private static final String COLUMNS = "id, url, original_name, content_type, size, created_at";
     private static final Map<String, ImageType> TYPES = Map.of(
@@ -68,7 +68,6 @@ class MediaController {
     @ResponseStatus(HttpStatus.CREATED)
     MediaItem upload(@RequestParam("file") MultipartFile file) throws IOException {
         if (file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择图片。");
-        if (file.getSize() > MAX_FILE) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "图片不能超过 5 MB。");
         String name = file.getOriginalFilename();
         if (name == null || name.isBlank() || name.length() > 200 || name.contains("/") || name.contains("\\")
                 || name.chars().anyMatch(Character::isISOControl)) {
@@ -84,7 +83,7 @@ class MediaController {
     }
 
     ImportedImage saveImportedImage(byte[] bytes, String contentType) {
-        if (bytes.length < 1 || bytes.length > MAX_FILE) throw invalidImage();
+        if (bytes.length < 1 || bytes.length > MAX_IMPORTED_FILE) throw invalidImage();
         ImageType type = TYPES.values().stream()
             .filter(candidate -> candidate.contentType().equalsIgnoreCase(contentType))
             .findFirst().orElseThrow(MediaController::invalidImage);

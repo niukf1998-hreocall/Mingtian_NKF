@@ -25,6 +25,12 @@
 
 `CMS_ADMIN_PASSWORD` 用于创建初始管理员。针对已有数据库修改密码时，保留原用户名，临时设置 `CMS_RESET_ADMIN_PASSWORD=true` 并以新密码重启一次，随后移除该开关和初始化密码。数据库保留密码的 PBKDF2-HMAC-SHA256 盐和哈希。会话重启后失效。
 
+## 官网访问路径
+
+官网页面由 Spring Boot 提供无扩展名的网址，例如 `/solutions`、`/about`、`/news` 和 `/contact`。新闻详情使用 `/news/{slug}`，后台入口仍为 `/admin/`。旧的 `.html` 网址会永久跳转到相应的新地址，新闻详情保留分类和页码参数。
+
+本地预览请启动 CMS 服务。生产 Nginx 应将这些页面路径转发给 Spring Boot，与官网其他请求使用同一反向代理。
+
 ## 接口约定
 
 成功响应直接返回资源或集合。分页集合为 `{items,total,page,pageSize}`，错误为 `{code,message}`。公开内容发布日按上海日期计算，传参格式为 `YYYY-MM-DD`。管理接口使用会话 Cookie，写请求需携带 `X-CSRF-Token`。
@@ -38,7 +44,7 @@
 | `POST /api/admin/login`、`GET /api/admin/session`、`POST /api/admin/logout` | 登录、恢复会话和退出。登录响应包含 `csrfToken`。 |
 | `GET /api/admin/overview` | 工作台数据概览。 |
 | `/api/admin/{articles,categories,site}` | 集合 GET/POST，项目 PUT/DELETE。按模块支持关键词、类型或状态筛选。 |
-| `GET/POST /api/admin/media`、`DELETE /api/admin/media/{id}` | 分页素材列表、multipart `file` 上传、删除无引用素材。支持 JPEG/PNG/GIF/WebP，最高 5 MB、1600 万像素。 |
+| `GET/POST /api/admin/media`、`DELETE /api/admin/media/{id}` | 分页素材列表、multipart `file` 上传、删除无引用素材。支持 JPEG/PNG/GIF/WebP，最多 1600 万像素。 |
 | `GET /api/admin/inquiries`、`PUT/DELETE /api/admin/inquiries/{id}` | 查询合作意向、修改处理状态或删除。 |
 
 文章状态为 `draft`、`published`、`offline`。岗位状态为 `draft`、`open`、`closed`，结束岗位从列表移除，原详情链接仍显示结束说明。资讯正文及岗位富文本支持经服务端净化的 HTML。站点配置沿用清单中的键与字段。新增 Banner 和导航可直接添加记录。新增一种静态页面挂钩时，需在页面上加对应的配置键。
@@ -61,13 +67,13 @@ python3 scripts/smoke-test.py --base-url http://127.0.0.1:8765 --username admin
 
 ## 单机服务器部署
 
-在 CI 或构建机用 JDK 21 执行 `mvn -B clean package`，将 `target/mingtian-cms-1.0.0.jar` 交给服务器上的 Java 21 运行时。服务器上建议由专用低权限用户运行应用，将 `CMS_DATA_DIR` 指向用户可写的持久目录，服务由 systemd 或已有进程管理器接管。通过同域 HTTPS 反向代理转发门户、管理台、API 和上传 URL；保持 `CMS_HOST=127.0.0.1`，启用 `CMS_SECURE_COOKIE=true`。反向代理上传请求上限至少 6 MB，并在入口按访问者配置登录和咨询限流。如需应用使用客户端地址和原始 HTTPS 协议，仅在应用端口可由可信反向代理访问、且代理覆盖来自客户端的转发头时，配置 `SERVER_FORWARD_HEADERS_STRATEGY=framework`。
+在 CI 或构建机用 JDK 21 执行 `mvn -B clean package`，将 `target/mingtian-cms-1.0.0.jar` 交给服务器上的 Java 21 运行时。服务器上建议由专用低权限用户运行应用，将 `CMS_DATA_DIR` 指向用户可写的持久目录，服务由 systemd 或已有进程管理器接管。通过同域 HTTPS 反向代理转发门户、管理台、API 和上传 URL；保持 `CMS_HOST=127.0.0.1`，启用 `CMS_SECURE_COOKIE=true`。反向代理为官网后台上传取消请求体大小上限，并在入口按访问者配置登录和咨询限流。如需应用使用客户端地址和原始 HTTPS 协议，仅在应用端口可由可信反向代理访问、且代理覆盖来自客户端的转发头时，配置 `SERVER_FORWARD_HEADERS_STRATEGY=framework`。
 
 首启从服务器密钥管理或受保护的环境文件设置独立管理员密码，审核并下架示例新闻和示例岗位。咨询收集默认关闭。对外开启前，先确认联系方式、隐私说明和处理流程已由站点运营者审核。SQLite 与上传图片应通过 SQLite 在线备份工具或在停服时备份数据目录。当前部署按单应用实例设计。
 
 ## 企业简介视频
 
-进入 **站点配置 → 企业简介 → 介绍视频 → 更换视频**，选择 MP4 后点击「上传并替换」。默认视频随程序部署，后台替换的视频存入持久数据库，支持进度条拖动。可以在该行的「编辑」设置封面和显示开关。建议导出为 H.264/AAC，并启用 Web 优化（Fast Start）。应用上传上限是 20 MB。正式 Nginx 站点如果仍使用原来的 6 MB 限制，可在 HTTPS 站点的 `server` 块内把 `client_max_body_size` 改成 `21m`，再运行 `nginx -t && systemctl reload nginx`。
+进入 **站点配置 → 企业简介 → 介绍视频 → 更换视频**，选择 MP4 后点击「上传并替换」。默认视频随程序部署，后台替换的视频存入持久数据库，支持进度条拖动。可以在该行的「编辑」设置封面和显示开关。建议导出为 H.264/AAC，并启用 Web 优化（Fast Start）。应用不再设置上传文件字节上限。生产 Nginx 在官网 HTTPS `server` 块内设置 `client_max_body_size 0;`，并检查转发后台 API 的 `location` 是否另有限额。运行 `sudo nginx -t && sudo systemctl reload nginx` 使配置生效。视频和图片写入 SQLite，实际可上传大小受服务器内存、磁盘及 SQLite 容量影响。
 
 ## 表单邮件
 

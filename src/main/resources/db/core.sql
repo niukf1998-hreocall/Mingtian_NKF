@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS media (
   url TEXT NOT NULL UNIQUE,
   original_name TEXT NOT NULL,
   content_type TEXT NOT NULL,
-  size INTEGER NOT NULL CHECK (size > 0 AND size <= 5242880),
+  size INTEGER NOT NULL CHECK (size > 0),
   created_at TEXT NOT NULL,
   bytes BLOB NOT NULL
 );
